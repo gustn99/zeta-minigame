@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { connectRoom } from '../../integrations/zeta/roomMessaging';
+import { isKeyConfigured, openKeySettings } from '../api-key/connection';
 
 import type { ConversationContext } from './context/conversation';
 import { readLatestConversation } from './context/readLatestConversation';
 
-export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty';
+export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty' | 'settings-unavailable';
 
 export type DrawingState =
-  | { status: 'closed' | 'checking-room' | 'reading-conversation' | 'ready' }
+  | { status: 'closed' | 'checking-room' | 'checking-key' | 'needs-key' | 'reading-conversation' | 'ready' }
   | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
@@ -51,6 +52,17 @@ export function useDrawingSession() {
       }
 
       startedRoom.current = roomId;
+      failure = 'settings-unavailable';
+      setState({ status: 'checking-key' });
+
+      const configured = await isKeyConfigured();
+      if (attempt.signal.aborted) return;
+
+      if (!configured) {
+        setState({ status: 'needs-key' });
+        return;
+      }
+
       failure = 'conversation-unavailable';
       setState({ status: 'reading-conversation' });
 
@@ -86,6 +98,16 @@ export function useDrawingSession() {
     }
   }, [close, fail]);
 
+  const openSettings = useCallback(async () => {
+    const attempt = request.current;
+
+    try {
+      await openKeySettings();
+    } catch {
+      if (attempt && !attempt.signal.aborted) fail('settings-unavailable');
+    }
+  }, [fail]);
+
   useEffect(() => {
     const rooms = connectRoom(roomId => {
       if (startedRoom.current && startedRoom.current !== roomId) close();
@@ -118,5 +140,5 @@ export function useDrawingSession() {
     return () => clearTimeout(timeout);
   }, [state]);
 
-  return { state, start, close };
+  return { state, start, close, openSettings };
 }

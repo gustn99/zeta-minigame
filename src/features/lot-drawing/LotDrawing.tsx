@@ -5,17 +5,19 @@ const errorMessages: Record<DrawingFailure, string> = {
   'latest-timeout': '최신 대화를 확인하지 못했어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.',
   'conversation-unavailable': '대화를 읽지 못했어요. 채팅을 새로고침한 뒤 /제비뽑기로 다시 시도해 주세요.',
   'conversation-empty': '읽을 대화가 없어요. 대화를 나눈 뒤 /제비뽑기로 다시 시도해 주세요.',
+  'settings-unavailable': '키 설정을 확인하거나 열지 못했어요. 확장 관리 화면에서 이 확장의 세부정보 → 확장 프로그램 옵션을 열어 주세요.',
 };
 
 const progressMessages = {
   'checking-room': '채팅방을 확인하고 있어요.',
+  'checking-key': 'API 키 등록 여부를 확인하고 있어요.',
   'reading-conversation': '최근 대화를 확인하고 있어요.',
   ready: '최근 대화를 확인했어요.',
 };
 
-type LotDrawingProps = { state: DrawingState; onClose: () => void };
+type LotDrawingProps = { state: DrawingState; onClose: () => void; onOpenSettings: () => void };
 
-export function LotDrawing({ state, onClose }: LotDrawingProps) {
+export function LotDrawing({ state, onClose, onOpenSettings }: LotDrawingProps) {
   if (state.status === 'closed') return null;
 
   return (
@@ -33,9 +35,16 @@ export function LotDrawing({ state, onClose }: LotDrawingProps) {
             </button>
           </div>
 
-          <p role="status" className="mt-3 text-body text-content-secondary">
-            {progressMessages[state.status]}
-          </p>
+          {state.status === 'needs-key' ? (
+            <>
+              <p role="status" className="mt-3 text-body text-content-secondary">Gemini API 키가 없어요. 설정에서 키를 저장한 뒤 /제비뽑기를 다시 실행해 주세요.</p>
+              <button type="button" onClick={onOpenSettings} className="mt-4 min-h-10 rounded-8 bg-accent px-4 py-2 text-body font-medium hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-focus">API 키 설정</button>
+            </>
+          ) : (
+            <p role="status" className="mt-3 text-body text-content-secondary">
+              {progressMessages[state.status]}
+            </p>
+          )}
         </section>
       )}
     </div>

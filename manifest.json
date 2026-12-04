@@ -3,6 +3,9 @@
   "name": "제타 미니게임 — 명령어 미리보기",
   "version": "0.1.0",
   "description": "제타 채팅 입력창에 /를 입력하면 미니게임 명령어 안내를 표시합니다.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_scripts": [
     {
       "matches": ["https://zeta-ai.io/*", "https://frame.pingpong.ai/v1/*"],

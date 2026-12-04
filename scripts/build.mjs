@@ -4,10 +4,11 @@ import { tailwindPlugin } from './tailwind.mjs';
 
 await mkdir('dist', { recursive: true });
 await copyFile('manifest.json', 'dist/manifest.json');
+await copyFile('options.html', 'dist/options.html');
 
 const options = {
-  entryPoints: ['src/content.tsx'],
-  outfile: 'dist/content.js',
+  entryPoints: ['src/content.tsx', 'src/options.tsx', 'src/background.ts'],
+  outdir: 'dist',
   bundle: true,
   plugins: [tailwindPlugin],
   format: 'iife',
