@@ -13,7 +13,7 @@ const host = (conversation) => `<!doctype html><html lang="ko"><meta charset="ut
 <iframe title="scene" src="https://frame.pingpong.ai/v1/index.html?conversation=${encodeURIComponent(conversation)}"></iframe>
 <script src="/content.js"></script></html>`;
 
-export async function openChat(page, { conversation = 'long' } = {}) {
+export async function openChat(page, { conversation = 'long', roomPath = '/ko/rooms/room-a' } = {}) {
   // 실제 서비스로 요청을 보내지 않고 두 출처의 응답을 고정된 테스트 문서로 대체한다.
   await page.context().route('**/*', route => route.abort());
   await page.context().route('https://zeta-ai.io/**', route => route.fulfill({
@@ -24,5 +24,5 @@ export async function openChat(page, { conversation = 'long' } = {}) {
     contentType: route.request().url().endsWith('/content.js') ? 'text/javascript' : 'text/html',
     body: route.request().url().endsWith('/content.js') ? outputFiles[0].text : html,
   }));
-  await page.goto('https://zeta-ai.io/ko/rooms/room-a');
+  await page.goto(`https://zeta-ai.io${roomPath}`);
 }
