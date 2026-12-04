@@ -1,14 +1,27 @@
-import type { DrawingState } from './useDrawingSession';
+import type { DrawingState, DrawingFailure } from './useDrawingSession';
+
+const errorMessages: Record<DrawingFailure, string> = {
+  'room-unavailable': '채팅방을 확인하지 못했어요. /제비뽑기로 다시 시도해 주세요.',
+  'latest-timeout': '최신 대화를 확인하지 못했어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.',
+  'conversation-unavailable': '대화를 읽지 못했어요. 채팅을 새로고침한 뒤 /제비뽑기로 다시 시도해 주세요.',
+  'conversation-empty': '읽을 대화가 없어요. 대화를 나눈 뒤 /제비뽑기로 다시 시도해 주세요.',
+};
+
+const progressMessages = {
+  'checking-room': '채팅방을 확인하고 있어요.',
+  'reading-conversation': '최근 대화를 확인하고 있어요.',
+  ready: '최근 대화를 확인했어요.',
+};
 
 type LotDrawingProps = { state: DrawingState; onClose: () => void };
 
 export function LotDrawing({ state, onClose }: LotDrawingProps) {
-  if (state === 'closed') return null;
+  if (state.status === 'closed') return null;
 
   return (
     <div className="pointer-events-auto fixed top-20 right-4 left-4 mx-auto max-w-[420px] rounded-16 bg-surface-raised p-4 text-content-primary elevation-command-menu">
-      {state === 'room-unavailable' ? (
-        <p role="alert" className="text-body">채팅방을 확인하지 못했어요. /제비뽑기로 다시 시도해 주세요.</p>
+      {state.status === 'error' ? (
+        <p role="alert" className="text-body">{errorMessages[state.reason]}</p>
       ) : (
         <section role="dialog" aria-label="제비뽑기">
           <div className="flex items-center justify-between gap-4">
@@ -21,7 +34,7 @@ export function LotDrawing({ state, onClose }: LotDrawingProps) {
           </div>
 
           <p role="status" className="mt-3 text-body text-content-secondary">
-            {state === 'checking-room' ? '채팅방을 확인하고 있어요.' : '종이 제비를 뽑아 역할을 정해요.'}
+            {progressMessages[state.status]}
           </p>
         </section>
       )}

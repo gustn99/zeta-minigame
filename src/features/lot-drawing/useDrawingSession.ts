@@ -2,48 +2,89 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { connectRoom } from '../../integrations/zeta/roomMessaging';
 
-export type DrawingState = 'closed' | 'checking-room' | 'ready' | 'room-unavailable';
+import type { ConversationContext } from './context/conversation';
+import { readLatestConversation } from './context/readLatestConversation';
+
+export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty';
+
+export type DrawingState =
+  | { status: 'closed' | 'checking-room' | 'reading-conversation' | 'ready' }
+  | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
-  const [state, setState] = useState<DrawingState>('closed');
+  const [state, setState] = useState<DrawingState>({ status: 'closed' });
   const request = useRef<AbortController | null>(null);
   const startedRoom = useRef<string | null>(null);
   const connection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const context = useRef<ConversationContext | null>(null);
 
   const close = useCallback(() => {
     request.current?.abort();
     request.current = null;
     startedRoom.current = null;
+    context.current = null;
 
-    setState('closed');
+    setState({ status: 'closed' });
   }, []);
+
+  const fail = useCallback((reason: DrawingFailure) => {
+    close();
+    setState({ status: 'error', reason });
+  }, [close]);
 
   const start = useCallback(async () => {
     close();
 
     const attempt = new AbortController();
     request.current = attempt;
-    setState('checking-room');
+    setState({ status: 'checking-room' });
+    let failure: DrawingFailure = 'room-unavailable';
 
     try {
-      const roomId = await connection.current?.getCurrentRoom(attempt.signal);
+      const rooms = connection.current;
+      const roomId = await rooms?.getCurrentRoom(attempt.signal);
       if (attempt.signal.aborted) return;
 
-      if (!roomId) {
-        close();
-        setState('room-unavailable');
+      if (!rooms || !roomId) {
+        fail('room-unavailable');
         return;
       }
 
       startedRoom.current = roomId;
-      setState('ready');
+      failure = 'conversation-unavailable';
+      setState({ status: 'reading-conversation' });
+
+      const result = await readLatestConversation(attempt.signal);
+      if (attempt.signal.aborted) return;
+
+      if (!result.ok) {
+        if (result.reason === 'empty') fail('conversation-empty');
+        else if (result.reason === 'latest-timeout') fail('latest-timeout');
+        else fail('conversation-unavailable');
+        return;
+      }
+
+      const currentRoom = await rooms.getCurrentRoom(attempt.signal);
+      if (attempt.signal.aborted) return;
+
+      if (!currentRoom) {
+        fail('room-unavailable');
+        return;
+      }
+
+      if (currentRoom !== roomId) {
+        close();
+        return;
+      }
+
+      context.current = result.context;
+      setState({ status: 'ready' });
     } catch {
       if (attempt.signal.aborted) return;
 
-      close();
-      setState('room-unavailable');
+      fail(failure);
     }
-  }, [close]);
+  }, [close, fail]);
 
   useEffect(() => {
     const rooms = connectRoom(roomId => {
@@ -61,16 +102,17 @@ export function useDrawingSession() {
       request.current = null;
       startedRoom.current = null;
       connection.current = null;
+      context.current = null;
 
       rooms.dispose();
     };
   }, [close]);
 
   useEffect(() => {
-    if (state !== 'room-unavailable') return;
+    if (state.status !== 'error') return;
 
     const timeout = setTimeout(() => {
-      setState(current => current === 'room-unavailable' ? 'closed' : current);
+      setState(current => current === state ? { status: 'closed' } : current);
     }, 6000);
 
     return () => clearTimeout(timeout);
