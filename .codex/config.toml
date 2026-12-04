@@ -1,0 +1,28 @@
+# 이 프로젝트의 환경 파일을 Codex 명령에서 제외한다.
+# 기존 세션의 권한은 바뀌지 않으며, 새 세션에서 프로필 적용을 확인해야 한다.
+default_permissions = "zeta-no-env"
+
+[permissions.zeta-no-env]
+description = "프로젝트 수정은 허용하고 환경 파일 접근은 차단"
+extends = ":workspace"
+
+[permissions.zeta-no-env.filesystem]
+glob_scan_max_depth = 8
+
+[permissions.zeta-no-env.filesystem.":workspace_roots"]
+".env" = "deny"
+".env.*" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"*.env" = "deny"
+"**/*.env" = "deny"
+
+[shell_environment_policy]
+inherit = "core"
+ignore_default_excludes = false
+
+[shell_environment_policy.filters]
+"GEMINI_API_KEY" = "exclude"
+
+[features]
+shell_snapshot = false
