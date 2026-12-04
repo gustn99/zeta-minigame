@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <title>미니게임 통합테스트</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #151516; color: #fff; font-family: sans-serif; }
+    main { height: 100dvh; display: flex; flex-direction: column; padding: 12px; }
+    h1 { font-size: 18px; }
+    [aria-label="대화 내용"] { display: flex; flex: 1; min-height: 0; }
+    #messages { display: flex; flex-direction: column-reverse; flex: 1; min-height: 0; overflow-y: auto; }
+    #surface { flex-shrink: 0; width: 100%; }
+    .flex-row { display: flex; gap: 8px; }
+    .py-2 { padding: 8px; }
+    .ml-auto { justify-content: flex-end; }
+    .message-context-menu-trigger { background: #212122; padding: 16px; border-radius: 16px; }
+    .chat { white-space: pre-wrap; }
+    .chat p { margin: 0 0 8px; }
+    [data-testid="composer-input-box"] { display: flex; padding: 8px; background: #212122; border-radius: 24px; margin-top: 8px; }
+    textarea { flex: 1; min-width: 0; color: #fff; background: transparent; border: 0; resize: none; padding: 6px 8px; }
+    button { border: 0; border-radius: 24px; padding: 8px 12px; background: #6728ff; color: white; }
+    #latest { align-self: flex-end; }
+  </style>
+  <main>
+    <h1>대화</h1>
+    <div role="region" aria-label="대화 내용">
+      <div id="messages" role="log" aria-label="Chat messages" tabindex="0"><div id="surface"></div></div>
+    </div>
+    <button id="latest" data-testid="chat-scroll-to-bottom" hidden>최신 대화로 이동</button>
+    <div aria-label="메시지 보내기">
+      <div data-testid="composer-input-box">
+        <textarea name="message" aria-label="내용 입력하기" placeholder="내용 입력하기" rows="1"></textarea>
+        <button type="button" data-testid="chat-send-button">전송</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    const messages = document.getElementById('messages');
+    const surface = document.getElementById('surface');
+    const latest = document.getElementById('latest');
+    latest.remove();
+    latest.hidden = false;
+    let index = 0;
+    function addMessage(text, user = false) {
+      const item = document.createElement('div');
+      item.dataset.index = ++index;
+      item.dataset.key = `message-${index}`;
+      const content = document.createElement('div');
+      content.id = `message-${index}`;
+      content.innerHTML = `<div class="${user ? 'ml-auto ' : ''}flex-row items-start py-2"><div><span class="caption1 wrap-break-word">${user ? '나' : '민수'}</span><div><div class="message-context-menu-trigger"><div class="chat"></div></div></div></div></div>`;
+      content.querySelector('.chat').textContent = text;
+      item.append(content);
+      surface.append(item);
+      return content;
+    }
+    const intro = document.createElement('div');
+    intro.dataset.index = '0';
+    intro.dataset.key = 'intro-info';
+    intro.textContent = '이야기 소개';
+    surface.append(intro);
+    addMessage('도입: 새 학기가 시작되었다.');
+    const conversation = new URLSearchParams(location.search).get('conversation');
+    const count = conversation === 'intro-only' ? 0 : conversation === 'short' ? 3 : 40;
+    for (let i = 1; i <= count; i++) {
+      const content = addMessage(`대화 ${i}: 오늘은 어떤 이야기를 할까?`, i % 2 === 0);
+      if (i === count) {
+        const narration = document.createElement('div');
+        narration.className = 'message-context-menu-trigger flex-row';
+        narration.innerHTML = '<svg aria-hidden="true" width="16" height="16"></svg><div class="chat">모두 제비를 뽑을 준비를 했다.</div>';
+        content.prepend(narration);
+        if (conversation === 'generating') {
+          content.dataset.streamingReply = 'true';
+          content.append(document.createTextNode('캐릭터가 답변을 작성하고 있어요.'));
+        }
+      }
+    }
+    messages.scrollTop = 0;
+    messages.addEventListener('scroll', () => {
+      if (Math.abs(messages.scrollTop) <= 1) latest.remove();
+      else messages.parentElement.after(latest);
+    });
+    latest.addEventListener('click', () => { messages.scrollTo({ top: 0, behavior: 'instant' }); latest.remove(); });
+    const input = document.querySelector('textarea');
+    let draft = '';
+    input.addEventListener('input', () => { draft = input.value; });
+    function send() {
+      if (!draft) return;
+      addMessage(draft, true);
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      messages.scrollTop = 0;
+    }
+    document.querySelector('[data-testid="chat-send-button"]').addEventListener('click', send);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        send();
+      }
+    });
+  </script>
+  <script src="/v1/content.js"></script>
+</html>
