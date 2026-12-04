@@ -10,8 +10,10 @@ export const tailwindPlugin = {
     builder.onLoad({ filter: /\.css$/ }, async ({ path: filename }) => {
       const source = await readFile(filename, 'utf8');
       const result = await postcss([tailwind()]).process(source, { from: filename });
+
       const sourceDir = path.resolve('src');
       const sources = await readdir(sourceDir, { recursive: true });
+
       return {
         contents: result.css,
         loader: 'text',

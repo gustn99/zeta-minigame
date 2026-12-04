@@ -127,6 +127,7 @@ test('위로 1600px 스크롤한 상태에서도 목록을 보고 선택해 실�
   await chat.getByRole('log').hover();
   await page.mouse.wheel(0, -1600);
   await expect(chat.getByRole('button', { name: '최신 대화로 이동' })).toBeVisible();
+
   await input.fill('/');
 
   await expect(chat.getByRole('option', { name: /\/제비뽑기/ })).toBeInViewport();

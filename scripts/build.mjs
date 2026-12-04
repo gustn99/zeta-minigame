@@ -4,6 +4,7 @@ import { tailwindPlugin } from './tailwind.mjs';
 
 await mkdir('dist', { recursive: true });
 await copyFile('manifest.json', 'dist/manifest.json');
+
 const options = {
   entryPoints: ['src/content.tsx'],
   outfile: 'dist/content.js',
@@ -16,9 +17,11 @@ const options = {
   legalComments: 'eof',
   logLevel: 'info',
 };
+
 if (process.argv.includes('--watch')) {
   const watcher = await context(options);
   await watcher.watch();
+
   console.log('변경 감지 중. 빌드 후 확장을 새로고침하고 제타 탭도 새로고침하세요.');
 } else {
   await build(options);

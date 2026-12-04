@@ -21,6 +21,7 @@ export function CommandList({ commands, selected, onExecute }: CommandListProps)
                 <rect x="6" y="3" width="12" height="18" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
                 <path d="M9 8h6m-6 4h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
+
               <span className="min-w-0">
                 <span className="block text-body font-medium">{command.name}</span>
                 <span className="mt-1 block text-caption text-content-muted">{command.description}</span>
@@ -29,6 +30,7 @@ export function CommandList({ commands, selected, onExecute }: CommandListProps)
           </li>
         ))}
       </ul>
+
       <p role="status" className="sr-only">
         {selected >= 0 ? `${commands[selected].name} 선택됨. Enter로 실행합니다.` : '위아래 방향키로 명령어를 선택할 수 있습니다.'}
       </p>

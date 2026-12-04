@@ -19,6 +19,7 @@ export function LotDrawing({ state, onClose }: LotDrawingProps) {
               </svg>
             </button>
           </div>
+
           <p role="status" className="mt-3 text-body text-content-secondary">
             {state === 'checking-room' ? '채팅방을 확인하고 있어요.' : '종이 제비를 뽑아 역할을 정해요.'}
           </p>

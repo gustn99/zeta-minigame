@@ -38,9 +38,12 @@
     const messages = document.getElementById('messages');
     const surface = document.getElementById('surface');
     const latest = document.getElementById('latest');
+
     latest.remove();
     latest.hidden = false;
+
     let index = 0;
+
     function addMessage(text, user = false) {
       const item = document.createElement('div');
       item.dataset.index = ++index;
@@ -53,14 +56,17 @@
       surface.append(item);
       return content;
     }
+
     const intro = document.createElement('div');
     intro.dataset.index = '0';
     intro.dataset.key = 'intro-info';
     intro.textContent = '이야기 소개';
     surface.append(intro);
     addMessage('도입: 새 학기가 시작되었다.');
+
     const conversation = new URLSearchParams(location.search).get('conversation');
     const count = conversation === 'intro-only' ? 0 : conversation === 'short' ? 3 : 40;
+
     for (let i = 1; i <= count; i++) {
       const content = addMessage(`대화 ${i}: 오늘은 어떤 이야기를 할까?`, i % 2 === 0);
       if (i === count) {
@@ -74,22 +80,32 @@
         }
       }
     }
+
     messages.scrollTop = 0;
+
     messages.addEventListener('scroll', () => {
       if (Math.abs(messages.scrollTop) <= 1) latest.remove();
       else messages.parentElement.after(latest);
     });
-    latest.addEventListener('click', () => { messages.scrollTo({ top: 0, behavior: 'instant' }); latest.remove(); });
+
+    latest.addEventListener('click', () => {
+      messages.scrollTo({ top: 0, behavior: 'instant' });
+      latest.remove();
+    });
+
     const input = document.querySelector('textarea');
     let draft = '';
     input.addEventListener('input', () => { draft = input.value; });
+
     function send() {
       if (!draft) return;
+
       addMessage(draft, true);
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       messages.scrollTop = 0;
     }
+
     document.querySelector('[data-testid="chat-send-button"]').addEventListener('click', send);
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {

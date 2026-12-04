@@ -57,6 +57,7 @@ export function publishRoomToFrames(): () => void {
     port.onmessage = ({ data }) => {
       if (data?.type === REQUEST && typeof data.requestId === 'string') send(port, data.requestId);
     };
+
     port.start();
     send(port);
   }, { signal: events.signal });
@@ -109,6 +110,7 @@ export function connectRoom(onChange: (roomId: string | null) => void) {
 
       if (typeof requestId === 'string') pending.get(requestId)?.(roomId);
     };
+
     port.start();
 
     // src는 로드할 주소일 뿐 현재 출처를 보장하지 않으므로 문서에 연결된 포트로 응답받는다.
@@ -127,6 +129,7 @@ export function connectRoom(onChange: (roomId: string | null) => void) {
         clearTimeout(timeout);
         pending.delete(requestId);
         signal.removeEventListener('abort', cancel);
+
         resolve(roomId);
       }
 
@@ -138,12 +141,14 @@ export function connectRoom(onChange: (roomId: string | null) => void) {
 
       pending.set(requestId, finish);
       signal.addEventListener('abort', cancel, { once: true });
+
       connect().postMessage({ type: REQUEST, requestId });
     });
   }
 
   function dispose() {
     disconnect();
+
     Array.from(pending.values()).forEach(finish => finish(null));
   }
 

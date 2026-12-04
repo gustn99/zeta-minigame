@@ -20,6 +20,7 @@ export function useCommandMenu(onExecute: (command: Command) => void, commandCol
 
   const execute = useCallback((index: number) => {
     const command = commands[index];
+
     if (current.current && command) run(command);
   }, [run]);
 
@@ -35,10 +36,12 @@ export function useCommandMenu(onExecute: (command: Command) => void, commandCol
     const connection = connectComposer({
       commandColor,
       isCommand: text => commands.some(command => command.name === text),
+
       onSend(text) {
         const command = commands.find(candidate => candidate.name === text);
         return command ? run(command) : false;
       },
+
       onChange(snapshot) {
         const text = snapshot?.text ?? '';
         const changed = text !== previousText;
@@ -58,6 +61,7 @@ export function useCommandMenu(onExecute: (command: Command) => void, commandCol
 
         update({ layout, selected });
       },
+
       onKeyDown(event) {
         const active = current.current;
         if (!active) return false;
@@ -88,10 +92,12 @@ export function useCommandMenu(onExecute: (command: Command) => void, commandCol
         return true;
       },
     });
+
     composer.current = connection;
 
     return () => {
       connection.dispose();
+
       composer.current = null;
       current.current = null;
     };

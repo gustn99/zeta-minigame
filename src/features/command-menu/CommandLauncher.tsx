@@ -16,6 +16,7 @@ export function CommandLauncher({ commandColor }: { commandColor: string }) {
   return (
     <>
       <CommandSuggestions onExecute={execute} commandColor={commandColor} />
+
       <LotDrawing state={state} onClose={close} />
     </>
   );

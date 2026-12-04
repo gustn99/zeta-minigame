@@ -15,6 +15,7 @@ const INPUT = 'textarea[name="message"]';
 
 export function connectComposer({ onChange, onKeyDown, onSend, isCommand, commandColor }: ComposerEvents) {
   const events = new AbortController();
+
   let container: HTMLElement | null = null;
   let input: HTMLTextAreaElement | null = null;
   let frame = 0;
@@ -128,6 +129,7 @@ export function connectComposer({ onChange, onKeyDown, onSend, isCommand, comman
     if (event.target !== input) return;
 
     if (input?.value) consumedDraft = false;
+
     notify();
   }, capture);
 
@@ -159,6 +161,7 @@ export function connectComposer({ onChange, onKeyDown, onSend, isCommand, comman
     const repeatedEnter = event.key === 'Enter' && (heldEnter || (consumedDraft && !input?.value));
     const handled = repeatedEnter || onKeyDown(event)
       || (event.key === 'Enter' && onSend(input?.value ?? ''));
+
     if (!handled) return;
 
     event.preventDefault();
@@ -194,6 +197,7 @@ export function connectComposer({ onChange, onKeyDown, onSend, isCommand, comman
     schedule();
   });
   discovery.observe(document.body, { childList: true, subtree: true });
+
   findInput();
   notify();
 

@@ -56,10 +56,12 @@ export function useDrawingSession() {
 
     return () => {
       window.removeEventListener('pagehide', close);
+
       request.current?.abort();
       request.current = null;
       startedRoom.current = null;
       connection.current = null;
+
       rooms.dispose();
     };
   }, [close]);
