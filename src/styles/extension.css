@@ -1,0 +1,20 @@
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+@source "../";
+
+/* 페이지 전체에 CSS를 주입하지 않는다. 이 시트는 ShadowRoot의 style에만 들어간다. */
+:host {
+  all: initial;
+  position: fixed;
+  display: none;
+  z-index: 2147483647;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  color: var(--color-content-primary, #fff);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Shadow DOM에서는 문서의 @property 등록에 의존하지 않는 단일 그림자를 사용한다. */
+@utility elevation-command-menu {
+  box-shadow: var(--shadow-command-menu);
+}

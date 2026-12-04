@@ -1,0 +1,84 @@
+/* 2026-12-04 제타 홈·채팅 프레임 조사. 근거와 확장 전용 값은 docs/style-tokens.md 참고. */
+@theme static {
+  /* Tailwind 기본 팔레트와 혼동하지 않도록 제타 팔레트만 제공한다. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-primary-200: #a799ff;
+  --color-primary-300: #7c67ff;
+  --color-primary-400: #6728ff;
+  --color-primary-500: #5220cc;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #858d9b;
+  --color-gray-600: #737883;
+  --color-gray-700: #595b63;
+  --color-gray-800: #3e3e41;
+  --color-gray-900: #2d2d2d;
+  --color-gray-main: #151516;
+  --color-gray-sub1: #212122;
+  --color-gray-sub2: #333333;
+  --color-gray-sub3: #525457;
+
+  --font-sans: "Pretendard Variable", "Pretendard JP Variable", -apple-system, system-ui,
+    Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR",
+    "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+
+  --spacing: 4px;
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-composer: 24px;
+  --radius-pill: 9999px;
+
+  --text-title: calc(28px * var(--zeta-font-scale, 1));
+  --text-title--line-height: calc(38px * var(--zeta-font-scale, 1));
+  --text-title--letter-spacing: calc(-0.56px * var(--zeta-font-scale, 1));
+  --text-title--font-weight: 600;
+  --text-heading: calc(20px * var(--zeta-font-scale, 1));
+  --text-heading--line-height: calc(28px * var(--zeta-font-scale, 1));
+  --text-heading--letter-spacing: calc(-0.2px * var(--zeta-font-scale, 1));
+  --text-heading--font-weight: 600;
+  --text-body: calc(14px * var(--zeta-font-scale, 1));
+  --text-body--line-height: calc(16.8px * var(--zeta-font-scale, 1));
+  --text-body--letter-spacing: calc(-0.21px * var(--zeta-font-scale, 1));
+  --text-body--font-weight: 400;
+  --text-chat: calc(15.008px * var(--zeta-font-scale, 1));
+  --text-chat--line-height: calc(19.2px * var(--zeta-font-scale, 1));
+  --text-chat--letter-spacing: calc(-0.30016px * var(--zeta-font-scale, 1));
+  --text-chat--font-weight: 400;
+  --text-caption: calc(12px * var(--zeta-font-scale, 1));
+  --text-caption--line-height: calc(16px * var(--zeta-font-scale, 1));
+  --text-caption--letter-spacing: 0px;
+  --text-caption--font-weight: 400;
+  --text-micro: calc(10px * var(--zeta-font-scale, 1));
+  --text-micro--line-height: calc(14px * var(--zeta-font-scale, 1));
+  --text-micro--letter-spacing: 0px;
+  --text-micro--font-weight: 500;
+
+  --shadow-composer: 0 0 6px #151516;
+  /* 확장 전용: 겹친 대화와 목록의 경계를 보완하는 약한 그림자. */
+  --shadow-command-menu: 0 2px 8px #00000033;
+}
+
+/* 의미 기반 별칭. 토큰이 Shadow DOM :host 안에서 완결되도록 값도 함께 선언한다. */
+@theme inline {
+  --color-surface-page: var(--color-gray-main);
+  --color-surface-raised: var(--color-gray-sub1);
+  --color-surface-hover: var(--color-gray-sub2);
+  --color-content-primary: var(--color-white);
+  --color-content-secondary: var(--color-gray-200);
+  --color-content-muted: var(--color-gray-400);
+  --color-border-default: var(--color-gray-800);
+  --color-accent: var(--color-primary-400);
+  --color-accent-hover: var(--color-primary-500);
+  --color-accent-text: var(--color-primary-200);
+  --color-focus: var(--color-primary-300);
+}
