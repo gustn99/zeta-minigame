@@ -2,8 +2,10 @@ import { commands, type Command } from './commands';
 import { CommandList } from './CommandList';
 import { useCommandMenu } from './useCommandMenu';
 
-export function CommandSuggestions({ onExecute }: { onExecute: (command: Command) => void }) {
-  const { menu, execute } = useCommandMenu(onExecute);
+type CommandSuggestionsProps = { onExecute: (command: Command) => void; commandColor: string };
+
+export function CommandSuggestions({ onExecute, commandColor }: CommandSuggestionsProps) {
+  const { menu, execute } = useCommandMenu(onExecute, commandColor);
 
   if (!menu) return null;
 

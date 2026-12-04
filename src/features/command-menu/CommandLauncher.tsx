@@ -1,21 +1,22 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { LotDrawing } from '../lot-drawing/LotDrawing';
+import { useDrawingSession } from '../lot-drawing/useDrawingSession';
 
 import type { Command } from './commands';
 import { CommandSuggestions } from './CommandSuggestions';
 
-export function CommandLauncher() {
-  const [drawingOpen, setDrawingOpen] = useState(false);
+export function CommandLauncher({ commandColor }: { commandColor: string }) {
+  const { state, start, close } = useDrawingSession();
 
   const execute = useCallback((command: Command) => {
-    if (command.id === 'lot-drawing') setDrawingOpen(true);
-  }, []);
+    if (command.id === 'lot-drawing') void start();
+  }, [start]);
 
   return (
     <>
-      <CommandSuggestions onExecute={execute} />
-      {drawingOpen && <LotDrawing onClose={() => setDrawingOpen(false)} />}
+      <CommandSuggestions onExecute={execute} commandColor={commandColor} />
+      <LotDrawing state={state} onClose={close} />
     </>
   );
 }

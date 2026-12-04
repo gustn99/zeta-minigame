@@ -1,22 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { commands, type Command } from './commands';
-import { connectComposer } from './connectComposer';
+import { connectComposer } from '../../integrations/zeta/composer';
 import { getMenuLayout, type MenuLayout } from './getMenuLayout';
 
 type MenuState = { layout: MenuLayout; selected: number };
 
-export function useCommandMenu(onExecute: (command: Command) => void) {
+export function useCommandMenu(onExecute: (command: Command) => void, commandColor: string) {
   const [menu, setMenu] = useState<MenuState | null>(null);
   const current = useRef<MenuState | null>(null);
   const composer = useRef<ReturnType<typeof connectComposer> | null>(null);
 
-  const execute = useCallback((index: number) => {
-    const command = commands[index];
-    if (!current.current || !command || !composer.current?.consumeDraft()) return;
+  const run = useCallback((command: Command): boolean => {
+    if (!composer.current?.consumeDraft()) return false;
 
     onExecute(command);
+    return true;
   }, [onExecute]);
+
+  const execute = useCallback((index: number) => {
+    const command = commands[index];
+    if (current.current && command) run(command);
+  }, [run]);
 
   useEffect(() => {
     let previousText = '';
@@ -28,6 +33,12 @@ export function useCommandMenu(onExecute: (command: Command) => void) {
     }
 
     const connection = connectComposer({
+      commandColor,
+      isCommand: text => commands.some(command => command.name === text),
+      onSend(text) {
+        const command = commands.find(candidate => candidate.name === text);
+        return command ? run(command) : false;
+      },
       onChange(snapshot) {
         const text = snapshot?.text ?? '';
         const changed = text !== previousText;
@@ -84,7 +95,7 @@ export function useCommandMenu(onExecute: (command: Command) => void) {
       composer.current = null;
       current.current = null;
     };
-  }, [execute]);
+  }, [execute, run, commandColor]);
 
   return { menu, execute };
 }

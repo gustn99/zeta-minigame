@@ -25,8 +25,9 @@ if (window === window.top && isZeta) {
   host.style.display = 'block';
   document.documentElement.append(host);
 
+  const commandColor = getComputedStyle(host).getPropertyValue('--color-primary-300').trim();
   const root = createRoot(mount);
-  root.render(<CommandLauncher />);
+  root.render(<CommandLauncher commandColor={commandColor} />);
 
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;

@@ -1,4 +1,4 @@
-import type { ComposerSnapshot } from './connectComposer';
+import type { ComposerSnapshot } from '../../integrations/zeta/composer';
 
 export type MenuLayout = { left: number; top: number; width: number };
 
