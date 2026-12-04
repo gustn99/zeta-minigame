@@ -10,6 +10,9 @@
     [aria-label="대화 내용"] { display: flex; flex: 1; min-height: 0; }
     #messages { display: flex; flex-direction: column-reverse; flex: 1; min-height: 0; overflow-y: auto; }
     #surface { flex-shrink: 0; width: 100%; }
+    .swiper { overflow: hidden; }
+    .swiper-wrapper { display: flex; }
+    .swiper-slide { flex: 0 0 100%; min-width: 0; }
     .flex-row { display: flex; gap: 8px; }
     .py-2 { padding: 8px; }
     .ml-auto { justify-content: flex-end; }
@@ -68,7 +71,7 @@
     const count = conversation === 'intro-only' ? 0 : conversation === 'short' ? 3 : 40;
 
     for (let i = 1; i <= count; i++) {
-      const content = addMessage(`대화 ${i}: 오늘은 어떤 이야기를 할까?`, i % 2 === 0);
+      const content = addMessage(`대화 ${i}: 오늘은 어떤 이야기를 할까?`, i % 2 === 0 && i !== count);
       if (i === count) {
         const narration = document.createElement('div');
         narration.className = 'message-context-menu-trigger flex-row';
@@ -78,6 +81,23 @@
           content.dataset.streamingReply = 'true';
           content.append(document.createTextNode('캐릭터가 답변을 작성하고 있어요.'));
         }
+
+        // 최신 답변 후보에는 message ID가 없고 비활성 후보도 DOM에 남는다.
+        const carousel = document.createElement('div');
+        carousel.className = 'swiper';
+        const slides = document.createElement('div');
+        slides.className = 'swiper-wrapper';
+        const active = document.createElement('div');
+        active.className = 'swiper-slide swiper-slide-active';
+        const inactive = document.createElement('div');
+        inactive.className = 'swiper-slide';
+        inactive.innerHTML = '<div data-streaming-reply="true"><div class="message-context-menu-trigger"><div class="chat">현재 선택하지 않은 답변</div></div></div>';
+
+        content.removeAttribute('id');
+        content.replaceWith(carousel);
+        active.append(content);
+        slides.append(active, inactive);
+        carousel.append(slides);
       }
     }
 

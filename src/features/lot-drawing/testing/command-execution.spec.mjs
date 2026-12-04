@@ -15,7 +15,7 @@ for (const method of ['Enter', '전송 버튼']) {
     else await chat.getByRole('button', { name: '전송', exact: true }).click();
 
     await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
-    await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+    await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
     await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
     await expect(input).toBeEmpty();
 
@@ -45,13 +45,13 @@ test('다시 실행해도 열린 게임은 하나이고, 채팅방을 옮기면 
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
 
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog')).toHaveCount(1);
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
 
   await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
@@ -60,7 +60,7 @@ test('다시 실행해도 열린 게임은 하나이고, 채팅방을 옮기면 
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog')).toBeVisible();
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
   await expect(chat.getByRole('alert')).toHaveCount(0);
 });
 
@@ -101,7 +101,7 @@ test('목록을 닫은 뒤에도 정확한 명령어를 Enter로 실행할 수 �
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test('대화를 위로 스크롤해도 전송 버튼으로 명령어를 실행�
   await input.fill('/제비뽑기');
   await chat.getByRole('button', { name: '전송', exact: true }).click();
 
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
 });
 
@@ -135,6 +135,6 @@ test('채팅방을 확인하지 못하면 안내 후 종료하고, 다른 방에
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('종이 제비를 뽑아 역할을 정해요.');
+  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
   await expect(chat.getByRole('alert')).toHaveCount(0);
 });
