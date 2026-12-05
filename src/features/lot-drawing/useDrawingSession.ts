@@ -5,7 +5,7 @@ import { isKeyConfigured, openKeySettings } from '../api-key/connection';
 
 import { readLatestConversation } from './context/readLatestConversation';
 import type { DrawingConfiguration, GenerationFailure } from './generation/configuration';
-import { requestConfiguration } from './generation/requestConfiguration';
+import { configurationSource } from './generation/configurationSource';
 
 export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
   | 'settings-unavailable' | Exclude<GenerationFailure, 'key-missing' | 'key-invalid' | 'api-forbidden'>;
@@ -54,28 +54,37 @@ export function useDrawingSession() {
       }
 
       startedRoom.current = roomId;
-      failure = 'settings-unavailable';
-      setState({ status: 'checking-key' });
 
-      const configured = await isKeyConfigured();
-      if (attempt.signal.aborted) return;
+      if (configurationSource.requiresApiKey) {
+        failure = 'settings-unavailable';
+        setState({ status: 'checking-key' });
 
-      if (!configured) {
-        setState({ status: 'needs-key', reason: 'missing' });
-        return;
+        const configured = await isKeyConfigured();
+        if (attempt.signal.aborted) return;
+
+        if (!configured) {
+          setState({ status: 'needs-key', reason: 'missing' });
+          return;
+        }
       }
 
-      failure = 'conversation-unavailable';
-      setState({ status: 'reading-conversation' });
+      let conversation = '';
 
-      const result = await readLatestConversation(attempt.signal);
-      if (attempt.signal.aborted) return;
+      if (configurationSource.requiresConversation) {
+        failure = 'conversation-unavailable';
+        setState({ status: 'reading-conversation' });
 
-      if (!result.ok) {
-        if (result.reason === 'empty') fail('conversation-empty');
-        else if (result.reason === 'latest-timeout') fail('latest-timeout');
-        else fail('conversation-unavailable');
-        return;
+        const result = await readLatestConversation(attempt.signal);
+        if (attempt.signal.aborted) return;
+
+        if (!result.ok) {
+          if (result.reason === 'empty') fail('conversation-empty');
+          else if (result.reason === 'latest-timeout') fail('latest-timeout');
+          else fail('conversation-unavailable');
+          return;
+        }
+
+        conversation = result.context.text;
       }
 
       failure = 'room-unavailable';
@@ -95,7 +104,7 @@ export function useDrawingSession() {
       failure = 'api-unavailable';
       setState({ status: 'generating' });
 
-      const generated = await requestConfiguration(result.context.text, attempt.signal);
+      const generated = await configurationSource.request(conversation, attempt.signal);
       if (attempt.signal.aborted) return;
 
       if (!generated.ok) {
