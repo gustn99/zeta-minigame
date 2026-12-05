@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tailwindPlugin } from '../../scripts/tailwind.mjs';
+import { interactionResponse } from '../fixtures/drawing.mjs';
 
 const html = await readFile(new URL('../../options.html', import.meta.url), 'utf8');
 const { outputFiles } = await build({
@@ -16,6 +17,8 @@ export const settingsUrl = 'https://extension.test/options.html';
 
 // 실제 확장 저장소나 사용자 키 대신 테스트별 합성 값만 사용한다.
 export async function serveExtension(context, { apiKeyConfigured = true, failSave = false, failOpen = false } = {}) {
+  await context.route('https://generativelanguage.googleapis.com/**', route => route.fulfill({ json: interactionResponse() }));
+
   await context.route('https://extension.test/**', route => route.fulfill({
     contentType: route.request().url().endsWith('/options.js') ? 'text/javascript' : 'text/html',
     body: route.request().url().endsWith('/options.js') ? options : html,
@@ -37,6 +40,34 @@ export async function serveExtension(context, { apiKeyConfigured = true, failSav
   await context.addInitScript({ content: `
     (() => {
       const listeners = [];
+      const connections = [];
+
+      function event() {
+        const callbacks = new Set();
+        return {
+          addListener: callback => callbacks.add(callback),
+          removeListener: callback => callbacks.delete(callback),
+          emit: value => [...callbacks].forEach(callback => callback(value)),
+        };
+      }
+
+      function connect({ name }) {
+        let connected = true;
+        const client = { name, onMessage: event(), onDisconnect: event() };
+        const worker = { name, sender: { id: 'test-extension', url: location.href }, onMessage: event(), onDisconnect: event() };
+
+        client.postMessage = value => queueMicrotask(() => { if (connected) worker.onMessage.emit(structuredClone(value)); });
+        worker.postMessage = value => queueMicrotask(() => { if (connected) client.onMessage.emit(structuredClone(value)); });
+        client.disconnect = worker.disconnect = () => {
+          if (!connected) return;
+          connected = false;
+          queueMicrotask(() => { client.onDisconnect.emit(); worker.onDisconnect.emit(); });
+        };
+
+        queueMicrotask(() => connections.forEach(listener => listener(worker)));
+        return client;
+      }
+
       window.chrome = {
         storage: { local: {
           setAccessLevel: async () => {},
@@ -47,6 +78,8 @@ export async function serveExtension(context, { apiKeyConfigured = true, failSav
         runtime: {
           id: 'test-extension',
           onMessage: { addListener: listener => listeners.push(listener) },
+          onConnect: { addListener: listener => connections.push(listener) },
+          connect,
           openOptionsPage: async () => {
             if (${failOpen}) throw new Error('synthetic-open-failure');
             window.open('${settingsUrl}', '_blank');

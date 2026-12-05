@@ -20,7 +20,7 @@ for (const scrollUp of [false, true]) {
     await input.press('Enter');
 
 
-    await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
+    await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
     await expect(chat.getByRole('log').getByText('대화 40: 오늘은 어떤 이야기를 할까?', { exact: true })).toBeInViewport();
     await expect(chat.getByRole('alert')).toHaveCount(0);
   });
@@ -34,7 +34,7 @@ test('말풍선이 20개보다 적은 대화에서도 실행할 수 있다', asy
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
   await expect(chat.getByRole('alert')).toHaveCount(0);
 });
 

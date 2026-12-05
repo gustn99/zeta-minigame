@@ -78,7 +78,7 @@ test('키가 없으면 설정으로 이동하고, 저장 후 명령어를 다시
 
   await input.fill('/제비뽑기');
   await input.press('Enter');
-  await expect(chat.getByRole('status')).toHaveText('최근 대화를 확인했어요.');
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
 
   await page.goto(settingsUrl);
   await page.getByRole('button', { name: '저장한 키 삭제' }).click();
