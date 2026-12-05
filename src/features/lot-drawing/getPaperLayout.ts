@@ -75,8 +75,8 @@ export function getPaperLayout(pile: readonly PaperPlacement[], width: number, h
   }
 
   const count = Math.max(1, pile.length);
-  const center = { x: width / 2, y: height * 0.35 };
-  const maximum = { width: Math.max(1, width * 0.86), height: Math.max(1, (height * 0.55 - center.y) * 2) };
+  const center = { x: width / 2, y: height * 0.5 };
+  const maximum = { width: Math.max(1, width * 0.86), height: Math.max(1, height * 0.6) };
   const maximumArea = maximum.width * maximum.height;
   const diagonal = Math.hypot(1, aspectRatio) * Math.max(1, ...pile.map(paper => paper.scale));
   let paperWidth = Math.min(

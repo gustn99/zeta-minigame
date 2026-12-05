@@ -90,7 +90,7 @@
 }
 
 .paper-stage--arriving { pointer-events: none; }
-.paper-arrival { width: 100%; height: 100%; }
+.paper-arrival { position: relative; width: 100%; height: 100%; }
 .paper-stage--arriving .paper-arrival {
   animation: paper-arrive 520ms cubic-bezier(.18,.8,.25,1) var(--paper-arrival-delay) both;
 }
@@ -170,6 +170,7 @@
 }
 
 .paper-stage--selected .scattered-paper:not(.paper--open) { --paper-dim: .6; }
+.paper-stage--selected { touch-action: pan-y; }
 .paper--open {
   --paper-scale: var(--paper-open-scale);
   --paper-horizontal-fold: 0deg;
@@ -210,6 +211,8 @@
 }
 
 .paper-choice {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -222,31 +225,44 @@
 
 .paper-choice:disabled { cursor: default; }
 .paper-choice:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
-.paper-text {
+.paper-reading {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-gutter: stable both-edges;
+  padding: calc(var(--spacing-paper-result) / var(--paper-display-scale));
+}
+
+.paper-reading:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.paper-text {
+  display: block;
+  flex-shrink: 0;
   width: 100%;
-  height: 100%;
-  padding: calc(var(--paper-width) * .14);
+  margin-block: auto;
   color: var(--color-paper-ink);
   font-family: var(--font-sans);
-  font-size: calc(var(--paper-width) * var(--paper-text-ratio));
-  line-height: 1.3;
+  font-size: calc(var(--paper-result-font-size, var(--text-paper-result)) * var(--zeta-font-scale, 1) / var(--paper-display-scale));
+  line-height: 1.4;
   text-align: center;
   white-space: pre-wrap;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+.paper-text--label { white-space: nowrap; }
+
 .paper-confirm {
-  position: absolute;
-  z-index: var(--paper-foreground);
-  left: 0;
-  right: 0;
-  bottom: 16px;
+  flex-shrink: 0;
+  min-height: 80px;
+  padding-block: 16px;
   display: flex;
   justify-content: center;
+  align-items: center;
 }
 
 .folded-paper--folding .paper-fold { animation: paper-centering 2.4s ease-in-out infinite; }

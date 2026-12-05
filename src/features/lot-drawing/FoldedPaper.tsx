@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 
+import { usePaperText } from './usePaperText';
+
 function PaperFaces() {
   return (
     <>
@@ -9,16 +11,15 @@ function PaperFaces() {
   );
 }
 
-type FoldedPaperProps = { folding?: boolean; content?: string; unfolded?: boolean };
+type FoldedPaperProps = { folding?: boolean; content?: string; unfolded?: boolean; displayScale?: number };
 
-export function FoldedPaper({ folding = false, content, unfolded = false }: FoldedPaperProps) {
-  const text = content ?? '';
-  const lineCount = text.split('\n').length;
-  const textRatio = Math.min(0.78, 1.6 / Math.sqrt(Math.max(1, Array.from(text).length)), 2.32 / (1.3 * lineCount));
+export function FoldedPaper({ folding = false, content, unfolded = false, displayScale = 1 }: FoldedPaperProps) {
+  const { area, text } = usePaperText(content, unfolded, displayScale);
+  const shortLabel = !!content && !/\s/.test(content) && Array.from(content).length <= 6;
 
   return (
-    <div aria-hidden="true" className={`folded-paper${folding ? ' folded-paper--folding' : ''}${unfolded ? ' folded-paper--unfolded' : ''}`}
-      style={{ '--paper-text-ratio': textRatio } as CSSProperties}>
+    <div aria-hidden={unfolded ? undefined : true} className={`folded-paper${folding ? ' folded-paper--folding' : ''}${unfolded ? ' folded-paper--unfolded' : ''}`}
+      style={{ '--paper-display-scale': displayScale > 0 ? displayScale : 1 } as CSSProperties}>
       <div className="paper-fold">
         <div className="paper-panel paper-base">
           <PaperFaces />
@@ -35,7 +36,9 @@ export function FoldedPaper({ folding = false, content, unfolded = false }: Fold
 
         {unfolded ? (
           <div className="paper-sheet">
-            {content !== undefined ? <span className="paper-text">{content}</span> : null}
+            <div ref={area} data-drawing-scroll role="region" aria-label="선택한 제비 내용" tabIndex={0} className="paper-reading">
+              {content !== undefined ? <span ref={text} role="status" className={`paper-text${shortLabel ? ' paper-text--label' : ''}`}>{content}</span> : null}
+            </div>
           </div>
         ) : null}
       </div>

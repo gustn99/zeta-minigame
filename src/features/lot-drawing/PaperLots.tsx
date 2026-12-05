@@ -48,7 +48,7 @@ export function PaperLots({ description, pile, selectedId, selectedContent, onSe
         className={`paper-stage${!arrived ? ' paper-stage--arriving' : ''}${interaction.targetId !== null ? ' paper-stage--targeted' : ''}${selectedId !== null ? ' paper-stage--selected' : ''}`}
         onPointerDown={begin} onPointerMove={move} onPointerUp={finish}
         onPointerCancel={interrupt} onLostPointerCapture={interrupt} onPointerLeave={leave}
-        style={{ '--paper-width': `${layout.paperWidth}px`, '--paper-height': `${layout.paperHeight}px`, '--paper-foreground': pile.length + 4 } as CSSProperties}>
+        style={{ '--paper-width': `${layout.paperWidth}px`, '--paper-height': `${layout.paperHeight}px` } as CSSProperties}>
         <ul aria-label="내용을 가린 제비" className="paper-pile">
           {layout.papers.map(paper => {
             const targeted = interaction.targetId === paper.id;
@@ -79,23 +79,22 @@ export function PaperLots({ description, pile, selectedId, selectedContent, onSe
                   if (event.target === event.currentTarget && paper.layer === pile.length) setArrived(true);
                 }}>
                   <button type="button" aria-label={selected ? '선택한 제비' : '접힌 제비'} aria-pressed={selected}
-                    disabled={!arrived || selectedId !== null} onClick={event => { if (event.detail === 0) choose(paper.id); }} className="paper-choice">
-                    <FoldedPaper content={selected ? selectedContent : undefined} unfolded={selected && opened} />
-                  </button>
+                    disabled={!arrived || selectedId !== null} onClick={event => { if (event.detail === 0) choose(paper.id); }} className="paper-choice" />
+                  <FoldedPaper content={selected ? selectedContent : undefined} unfolded={selected && opened}
+                    displayScale={selected ? openScale : 1} />
                 </div>
               </li>
             );
           })}
         </ul>
-
-        {opened ? (
-          <footer className="paper-confirm">
-            <p role="status" className="sr-only">{selectedContent}</p>
-            <button type="button" onClick={onConfirm} disabled={!onConfirm}
-              className="min-h-10 rounded-pill border border-border-default px-6 py-2 text-body text-content-primary enabled:cursor-pointer enabled:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed">확인</button>
-          </footer>
-        ) : null}
       </div>
+
+      <footer className="paper-confirm">
+        {opened ? (
+          <button type="button" onClick={onConfirm} disabled={!onConfirm}
+            className="min-h-10 rounded-pill border border-border-default px-6 py-2 text-body text-content-primary enabled:cursor-pointer enabled:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed">확인</button>
+        ) : null}
+      </footer>
     </div>
   );
 }

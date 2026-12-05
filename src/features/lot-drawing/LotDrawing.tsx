@@ -39,7 +39,7 @@ export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot, onConf
   return (
     <dialog ref={dialog} aria-label="제비뽑기" tabIndex={-1}
       onCancel={event => { event.preventDefault(); onClose(); }}
-      className="pointer-events-auto fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden overscroll-none border-0 bg-surface-page p-0 text-content-primary outline-none touch-none backdrop:bg-surface-page">
+      className="pointer-events-auto fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden overscroll-none border-0 bg-surface-page p-0 text-content-primary outline-none touch-pan-y backdrop:bg-surface-page">
       <div className="mx-auto flex h-full w-full max-w-[640px] flex-col p-4">
         <div className="flex shrink-0 items-center justify-between gap-4">
           <h2 className="text-heading">제비뽑기</h2>

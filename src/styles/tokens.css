@@ -62,6 +62,11 @@
   --text-micro--line-height: calc(14px * var(--zeta-font-scale, 1));
   --text-micro--letter-spacing: 0px;
   --text-micro--font-weight: 500;
+  /* 종이 확대 배율을 상쇄한 뒤 보이는 내용 글자 크기. */
+  --text-paper-result: 28px;
+  --text-paper-result-min: 18px;
+  --text-paper-result-max: 32px;
+  --spacing-paper-result: 24px;
 
   --shadow-composer: 0 0 6px #151516;
   /* 확장 전용: 겹친 대화와 목록의 경계를 보완하는 약한 그림자. */
