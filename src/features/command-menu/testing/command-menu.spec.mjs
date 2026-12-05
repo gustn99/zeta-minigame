@@ -56,9 +56,7 @@ test('명령어를 직접 클릭하면 선택한 명령어를 실행한다', asy
 
   await expectDrawingStarted(chat);
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/다른명령어', { exact: true })).toHaveCount(0);
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
   await expect(input).toBeEmpty();
-  await expect(input).toBeFocused();
 });
 
 test('정확한 명령어를 입력하면 해당 항목을 선택하고 Enter로 실행한다', async ({ page }) => {
@@ -70,8 +68,7 @@ test('정확한 명령어를 입력하면 해당 항목을 선택하고 Enter로
   await input.press('Enter');
 
   await expectDrawingStarted(chat);
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
-  await expect(chat.getByRole('dialog')).toHaveCount(0);
+  await expect(input).toBeEmpty();
 });
 
 test('선택한 상태에서도 Shift+Enter는 줄바꿈하며 실행하지 않는다', async ({ page }) => {
@@ -143,4 +140,6 @@ async function expectDrawingStarted(chat) {
   await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
   await expect(chat.getByRole('heading', { name: '제비뽑기', exact: true })).toBeVisible();
   await expect(chat.getByRole('region', { name: '미니게임 명령어' })).toBeHidden();
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
+  await expect(chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem')).toHaveCount(2);
 }

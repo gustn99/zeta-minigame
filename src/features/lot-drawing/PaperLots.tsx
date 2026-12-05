@@ -79,7 +79,7 @@ export function PaperLots({ description, pile, selectedId, selectedContent, onSe
                 <div className="paper-arrival" onAnimationEnd={event => {
                   if (event.target === event.currentTarget && paper.layer === pile.length) setArrived(true);
                 }}>
-                  <button type="button" aria-label={selected ? '선택한 제비' : '접힌 제비'} aria-pressed={selected}
+                  <button type="button" data-paper-id={paper.id} aria-label={selected ? '선택한 제비' : '접힌 제비'} aria-pressed={selected}
                     disabled={!arrived || selectedId !== null} onClick={event => { if (event.detail === 0) choose(paper.id); }} className="paper-choice" />
                   <FoldedPaper content={selected ? selectedContent : undefined} unfolded={selected && opened}
                     displayScale={selected ? openScale : 1} />

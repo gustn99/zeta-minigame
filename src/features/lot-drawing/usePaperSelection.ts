@@ -53,7 +53,13 @@ export function usePaperSelection(pile: readonly PaperPlacement[], selectedId: s
     if (!element) return;
 
     const bounds = element.getBoundingClientRect();
-    current.current = trackPaper(layout, current.current, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }, pressed);
+    // 포인터 캡처 중에도 회전·확대·주변 밀림이 적용된 실제 종이 면을 찾는다.
+    const root = element.getRootNode() as ShadowRoot;
+    const hit = root.elementFromPoint(event.clientX, event.clientY);
+    const choice = hit?.closest<HTMLButtonElement>('button[data-paper-id]');
+    const targetId = choice && element.contains(choice) && !choice.disabled ? choice.dataset.paperId ?? null : null;
+
+    current.current = trackPaper(layout, current.current, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }, pressed, targetId);
     setInteraction(current.current);
   };
 

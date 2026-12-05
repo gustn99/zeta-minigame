@@ -85,6 +85,24 @@ test('Gemini가 만든 개수의 종이에서 하나를 누르면 해당 내용�
   await expect(chat.getByRole('button', { name: '다시 섞기', exact: true })).toHaveCount(0);
 });
 
+test('겹친 종이에서 보이는 부분을 누르면 그 제비의 내용이 펼쳐진다', async ({ page }) => {
+  // 이웃 종이의 선택 영역이 보이는 종이를 침범했던 배치를 재현한다.
+  await page.addInitScript(() => {
+    let seed = 4;
+    Math.random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  });
+
+  const chat = await openPapers(page);
+  const chosen = await visiblePaper(page, chat);
+
+  await page.mouse.click(chosen.x, chosen.y);
+
+  await expectChosen(chat, chosen.index);
+});
+
 test('누른 채 다른 종이로 옮겨 놓으면 마지막 종이를 펼치고 선택을 바꾸지 않는다', async ({ page }) => {
   const chat = await openPapers(page);
   const first = await visiblePaper(page, chat);
@@ -95,8 +113,7 @@ test('누른 채 다른 종이로 옮겨 놓으면 마지막 종이를 펼치고
   await page.mouse.up();
   await expectChosen(chat, second.index);
 
-  const other = await visiblePaper(page, chat, second);
-  await page.mouse.click(other.x, other.y);
+  await page.mouse.click(first.x, first.y);
   await expectChosen(chat, second.index);
 });
 

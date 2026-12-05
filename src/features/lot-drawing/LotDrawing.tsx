@@ -38,6 +38,9 @@ export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot, onConf
 
   return (
     <dialog ref={dialog} aria-label="제비뽑기" tabIndex={-1}
+      onKeyDownCapture={event => {
+        if (state.status === 'ready' && event.key === 'Escape') event.preventDefault();
+      }}
       onCancel={event => {
         event.preventDefault();
         if (state.status !== 'ready') onClose();
