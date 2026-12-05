@@ -1,3 +1,5 @@
+import { readMockMode } from '../../../integrations/extension/mockMode';
+
 import type { GenerationResult } from './configuration';
 import { requestMockConfiguration } from './mockConfiguration';
 import { requestConfiguration } from './requestConfiguration';
@@ -20,7 +22,8 @@ const mock: ConfigurationSource = {
   request: requestMockConfiguration,
 };
 
-// true: 맥락·키 없이 시연. false: 기존 Gemini 경로. 변경 후 다시 빌드한다.
-const useMock = false;
-
-export const configurationSource = useMock ? mock : gemini;
+export async function getConfigurationSource(): Promise<ConfigurationSource> {
+  // 설정이 없거나 읽지 못하면 실제 API 경로를 사용한다.
+  const useMock = await readMockMode().catch(() => false);
+  return useMock ? mock : gemini;
+}

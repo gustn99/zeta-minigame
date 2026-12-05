@@ -16,7 +16,7 @@ const configuredContexts = new WeakSet();
 export const settingsUrl = 'https://extension.test/options.html';
 
 // 실제 확장 저장소나 사용자 키 대신 테스트별 합성 값만 사용한다.
-export async function serveExtension(context, { apiKeyConfigured = true, failSave = false, failOpen = false } = {}) {
+export async function serveExtension(context, { apiKeyConfigured = true, failSave = false, failOpen = false, useMock = false } = {}) {
   await context.route('https://generativelanguage.googleapis.com/**', route => route.fulfill({ json: interactionResponse() }));
 
   await context.route('https://extension.test/**', route => route.fulfill({
@@ -27,14 +27,25 @@ export async function serveExtension(context, { apiKeyConfigured = true, failSav
   if (configuredContexts.has(context)) return;
   configuredContexts.add(context);
 
-  const storage = apiKeyConfigured ? { geminiApiKey: 'synthetic-existing-key' } : {};
-  await context.exposeBinding('__testExtensionStorage', (_source, operation, payload) => {
+  const storageAreas = {
+    local: apiKeyConfigured ? { geminiApiKey: 'synthetic-existing-key' } : {},
+    sync: { mockModeEnabled: useMock },
+  };
+  await context.exposeBinding('__testExtensionStorage', (_source, operation, payload, area = 'local') => {
+    const storage = storageAreas[area];
     if (operation === 'get') return { [payload]: storage[payload] };
     if (operation === 'set') {
       if (failSave) throw new Error('synthetic-storage-failure');
+
+      const changes = Object.fromEntries(Object.entries(payload).map(([key, newValue]) => [key, { oldValue: storage[key], newValue }]));
       Object.assign(storage, payload);
+      return changes;
     }
-    if (operation === 'remove') delete storage[payload];
+    if (operation === 'remove') {
+      const changes = { [payload]: { oldValue: storage[payload] } };
+      delete storage[payload];
+      return changes;
+    }
   });
 
   await context.addInitScript({ content: `
@@ -47,7 +58,7 @@ export async function serveExtension(context, { apiKeyConfigured = true, failSav
         return {
           addListener: callback => callbacks.add(callback),
           removeListener: callback => callbacks.delete(callback),
-          emit: value => [...callbacks].forEach(callback => callback(value)),
+          emit: (...args) => [...callbacks].forEach(callback => callback(...args)),
         };
       }
 
@@ -68,13 +79,22 @@ export async function serveExtension(context, { apiKeyConfigured = true, failSav
         return client;
       }
 
+      const storageChanges = event();
+      const storageArea = area => ({
+        setAccessLevel: async () => {},
+        get: key => window.__testExtensionStorage('get', key, area),
+        set: async values => {
+          const changes = await window.__testExtensionStorage('set', values, area);
+          storageChanges.emit(changes, area);
+        },
+        remove: async key => {
+          const changes = await window.__testExtensionStorage('remove', key, area);
+          storageChanges.emit(changes, area);
+        },
+      });
+
       window.chrome = {
-        storage: { local: {
-          setAccessLevel: async () => {},
-          get: key => window.__testExtensionStorage('get', key),
-          set: values => window.__testExtensionStorage('set', values),
-          remove: key => window.__testExtensionStorage('remove', key),
-        } },
+        storage: { local: storageArea('local'), sync: storageArea('sync'), onChanged: storageChanges },
         runtime: {
           id: 'test-extension',
           onMessage: { addListener: listener => listeners.push(listener) },

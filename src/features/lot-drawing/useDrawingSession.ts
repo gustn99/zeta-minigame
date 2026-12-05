@@ -6,7 +6,7 @@ import { isKeyConfigured, openKeySettings } from '../api-key/connection';
 
 import { readLatestConversation } from './context/readLatestConversation';
 import type { DrawingConfiguration, GenerationFailure } from './generation/configuration';
-import { configurationSource } from './generation/configurationSource';
+import { getConfigurationSource } from './generation/configurationSource';
 import { createPaperPile, type PaperPlacement } from './createPaperPile';
 
 export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
@@ -58,6 +58,9 @@ export function useDrawingSession() {
       }
 
       startedRoom.current = roomId;
+
+      const configurationSource = await getConfigurationSource();
+      if (attempt.signal.aborted) return;
 
       if (configurationSource.requiresApiKey) {
         failure = 'settings-unavailable';
