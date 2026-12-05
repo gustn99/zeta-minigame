@@ -23,9 +23,14 @@ const keyMessages = {
   forbidden: '이 키로 Gemini를 이용할 권한이 없어요. 키와 프로젝트 권한을 확인한 뒤 다시 실행해 주세요.',
 };
 
-type LotDrawingProps = { state: DrawingState; onClose: () => void; onOpenSettings: () => void };
+type LotDrawingProps = {
+  state: DrawingState;
+  onClose: () => void;
+  onOpenSettings: () => void;
+  onSelectLot: (id: string) => void;
+};
 
-export function LotDrawing({ state, onClose, onOpenSettings }: LotDrawingProps) {
+export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot }: LotDrawingProps) {
   const dialog = useDrawingOverlay(state.status !== 'closed');
 
   if (state.status === 'closed') return null;
@@ -50,7 +55,8 @@ export function LotDrawing({ state, onClose, onOpenSettings }: LotDrawingProps) 
             <button type="button" onClick={onClose} className="min-h-10 rounded-8 bg-accent px-4 py-2 text-body font-medium hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-focus">채팅으로 돌아가기</button>
           </div>
         ) : state.status === 'ready' ? (
-          <PaperLots description={state.game.description} pile={state.pile} />
+          <PaperLots description={state.game.description} pile={state.pile} selectedId={state.selectedLotId}
+            selectedContent={state.game.lots.find(lot => lot.id === state.selectedLotId)?.content} onSelect={onSelectLot} />
         ) : state.status === 'needs-key' ? (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
             <p role="status" className="text-body leading-relaxed text-content-secondary">{keyMessages[state.reason]}</p>

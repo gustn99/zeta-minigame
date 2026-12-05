@@ -15,7 +15,7 @@ export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversati
 export type DrawingState =
   | { status: 'closed' | 'checking-room' | 'checking-key' | 'reading-conversation' | 'generating' }
   | { status: 'needs-key'; reason: 'missing' | 'invalid' | 'forbidden' }
-  | { status: 'ready'; game: DrawingConfiguration; pile: PaperPlacement[] }
+  | { status: 'ready'; game: DrawingConfiguration; pile: PaperPlacement[]; selectedLotId: string | null }
   | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
@@ -139,13 +139,22 @@ export function useDrawingSession() {
       }
 
       const pile = createPaperPile(generated.game.lots.map(lot => lot.id), Math.random);
-      setState({ status: 'ready', game: generated.game, pile });
+      setState({ status: 'ready', game: generated.game, pile, selectedLotId: null });
     } catch {
       if (attempt.signal.aborted) return;
 
       fail(failure);
     }
   }, [close, fail]);
+
+  const selectLot = useCallback((id: string) => {
+    setState(current => {
+      if (current.status !== 'ready' || current.selectedLotId !== null) return current;
+      if (!current.game.lots.some(lot => lot.id === id)) return current;
+
+      return { ...current, selectedLotId: id };
+    });
+  }, []);
 
   const openSettings = useCallback(async () => {
     const attempt = request.current;
@@ -181,5 +190,5 @@ export function useDrawingSession() {
     };
   }, [close]);
 
-  return { state, start, close, openSettings };
+  return { state, start, close, openSettings, selectLot };
 }

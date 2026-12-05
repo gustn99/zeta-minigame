@@ -1,4 +1,4 @@
-/* 첨부 프로토타입의 네 면 구조를 참고했다. 결과 글자나 당첨 상태는 받지 않는다. */
+/* 사용자 프로토타입의 네 면과 모션. 내용·당첨 여부로 스타일을 나누지 않는다. */
 .folded-paper {
   --paper-width: 64px;
   --paper-height: 84px;
@@ -17,7 +17,7 @@
 }
 
 .paper-fold {
-  transform: rotateX(18deg) rotateY(-16deg) rotateZ(var(--paper-turn, -12deg));
+  transform: rotateX(18deg) rotateY(-16deg) rotateZ(-12deg);
 }
 
 .paper-panel { position: absolute; }
@@ -28,14 +28,17 @@
   left: 0;
   top: -100%;
   transform-origin: 50% 100%;
-  transform: translateZ(1px) rotateX(-180deg);
+  translate: 1px 1.5px;
+  transform: translateZ(1px) rotateX(var(--paper-horizontal-fold, -180deg));
 }
 
+.paper-upper-right { translate: -1px -1px; }
 .paper-right {
   left: 100%;
   top: 0;
   transform-origin: 0 50%;
-  transform: translateZ(3px) rotateY(-164deg);
+  translate: 0 -1.5px;
+  transform: translateZ(3px) rotateY(var(--paper-vertical-fold, -164deg));
 }
 
 .paper-front,
@@ -43,34 +46,198 @@
   position: absolute;
   inset: 0;
   display: block;
+  overflow: hidden;
   backface-visibility: hidden;
   box-shadow: var(--shadow-paper-layer);
+  transition: box-shadow 800ms 1900ms, background-color 800ms 1900ms;
 }
 
-.paper-front { background: linear-gradient(135deg, var(--color-paper-surface), var(--color-paper-back)); }
+.paper-front { background: var(--color-paper-surface); }
+.paper-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--color-paper-surface), var(--color-paper-shade));
+  opacity: 1;
+  transition: opacity 800ms 1900ms;
+}
 .paper-back {
   transform: rotateY(180deg);
   background: linear-gradient(135deg, var(--color-paper-back), var(--color-paper-fold));
 }
 
-.paper-pile {
+.paper-front::after,
+.paper-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-black);
+  opacity: var(--paper-dim, 0);
+  transition: opacity 500ms ease;
+}
+
+.paper-stage {
   position: relative;
   isolation: isolate;
-  width: 100%;
-  max-width: 520px;
-  height: clamp(280px, 58dvh, 520px);
-  margin: 24px auto 0;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+.paper-stage--arriving { pointer-events: none; }
+.paper-arrival { width: 100%; height: 100%; }
+.paper-stage--arriving .paper-arrival {
+  animation: paper-arrive 520ms cubic-bezier(.18,.8,.25,1) var(--paper-arrival-delay) both;
+}
+
+@keyframes paper-arrive {
+  from {
+    opacity: 0;
+    transform: translate(var(--paper-arrival-drift), -36px) rotate(var(--paper-arrival-turn)) scale(.94);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(0, 2px) rotate(0deg) scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.paper-pile {
+  position: absolute;
+  inset: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .scattered-paper {
-  --paper-turn: 0deg;
+  --paper-scale: var(--paper-base-scale);
+  --paper-horizontal-fold: -180deg;
+  --paper-vertical-fold: calc(-180deg + var(--paper-opening));
   position: absolute;
-  left: calc(var(--paper-x) * 100%);
-  top: calc(var(--paper-y) * 100%);
+  left: 0;
+  top: 0;
+  width: var(--paper-width);
+  height: var(--paper-height);
+  margin: calc(var(--paper-height) / -2) 0 0 calc(var(--paper-width) / -2);
   z-index: var(--paper-layer);
-  transform: translate(-50%, -50%) rotate(var(--paper-rotation)) scale(var(--paper-scale));
+  perspective: 520px;
+  transform: translate(calc(var(--paper-x) + var(--paper-offset-x)), calc(var(--paper-y) + var(--paper-offset-y))) rotate(var(--paper-rotation)) scale(var(--paper-scale));
+  filter: drop-shadow(var(--shadow-paper-rest));
+  transition: transform 600ms cubic-bezier(.2,.8,.2,1), filter 400ms;
+}
+
+.scattered-paper .folded-paper {
+  --paper-width: inherit;
+  --paper-height: inherit;
+  width: 100%;
+  height: 100%;
+  filter: none;
+  pointer-events: none;
+}
+
+.scattered-paper .paper-fold {
+  transform: rotateX(var(--paper-tilt-x)) rotateY(var(--paper-tilt-y));
+  transition: transform 200ms, margin-left 400ms cubic-bezier(.3,.7,.3,1), translate 400ms cubic-bezier(.3,.7,.3,1);
+}
+
+.scattered-paper .paper-panel { transition: transform 400ms cubic-bezier(.3,.7,.3,1), translate 400ms; }
+.paper--hovered {
+  --paper-scale: calc(var(--paper-base-scale) * 1.1);
+  --paper-vertical-fold: calc(-180deg + max(var(--paper-opening) + 12deg, 28deg));
+  filter: drop-shadow(var(--shadow-paper-hover-glow)) drop-shadow(var(--shadow-paper-hover));
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), filter 220ms;
+}
+
+.paper--grabbed {
+  --paper-scale: calc(var(--paper-base-scale) * 1.18);
+  --paper-vertical-fold: calc(-180deg + max(var(--paper-opening) + 22deg, 50deg));
+  filter: drop-shadow(var(--shadow-paper-grab-glow)) drop-shadow(var(--shadow-paper-grab));
+  transition: transform 140ms cubic-bezier(.2,.8,.2,1), filter 140ms;
+}
+
+.paper-stage--targeted .scattered-paper:not(.paper--hovered):not(.paper--grabbed) {
+  --paper-scale: calc(var(--paper-base-scale) * .96);
+  --paper-dim: .22;
+}
+
+.paper-stage--selected .scattered-paper:not(.paper--open) { --paper-dim: .6; }
+.paper--open {
+  --paper-scale: var(--paper-open-scale);
+  --paper-horizontal-fold: 0deg;
+  --paper-vertical-fold: 0deg;
+  filter: drop-shadow(var(--shadow-paper-open));
+  transition: transform 900ms cubic-bezier(.2,.8,.2,1), filter 600ms;
+}
+
+.paper--open .paper-right {
+  translate: 0 0;
+  transition: transform 1200ms cubic-bezier(.2,.9,.3,1.08) 750ms, translate 500ms 700ms;
+}
+
+.paper--open .paper-upper,
+.paper--open .paper-upper-right {
+  translate: 0 0;
+  transition: transform 1100ms cubic-bezier(.2,.9,.3,1.08) 1350ms, translate 500ms 1300ms;
+}
+
+.paper--open .paper-fold {
+  margin-left: calc(var(--paper-width) * -.5);
+  translate: 0 calc(var(--paper-height) * .5);
+  transition: transform 200ms, margin-left 1200ms cubic-bezier(.2,.9,.3,1.08) 750ms, translate 1100ms cubic-bezier(.2,.9,.3,1.08) 1350ms;
+}
+
+.paper--open .paper-front,
+.paper--open .paper-back {
+  box-shadow: inset 0 0 0 1px transparent, 0 0 0 .6px var(--color-paper-surface);
+}
+
+.paper--open .paper-front::before { opacity: 0; }
+.paper-choice {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.paper-choice:disabled { cursor: default; }
+.paper-choice:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.paper-text {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 200%;
+  height: 200%;
+  padding: calc(var(--paper-width) * .14);
+  color: var(--color-paper-ink);
+  font-family: var(--font-sans);
+  font-size: calc(var(--paper-width) * var(--paper-text-ratio));
+  line-height: 1.3;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.paper-upper > .paper-front > .paper-text { left: 0; top: 0; }
+.paper-upper-right > .paper-front > .paper-text { left: -100%; top: 0; }
+.paper-base > .paper-front > .paper-text { left: 0; top: -100%; }
+.paper-right > .paper-front > .paper-text { left: -100%; top: -100%; }
+.paper-confirm {
+  position: absolute;
+  z-index: var(--paper-foreground);
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  justify-content: center;
 }
 
 .folded-paper--folding .paper-fold { animation: paper-centering 2.4s ease-in-out infinite; }
@@ -95,6 +262,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .paper-stage--arriving .paper-arrival { animation: none; }
+
+  .scattered-paper,
+  .scattered-paper .paper-fold,
+  .scattered-paper .paper-panel,
+  .paper-front,
+  .paper-back,
+  .paper-front::before,
+  .paper-front::after,
+  .paper-back::after { transition-duration: .01ms !important; transition-delay: 0ms !important; }
+
   .folded-paper--folding .paper-fold,
   .folded-paper--folding .paper-panel { animation: none; }
 }

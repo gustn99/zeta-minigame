@@ -69,6 +69,18 @@
   /* 확장용 3D 종이의 면 경계와 들어 올린 그림자. */
   --shadow-paper-layer: inset 0 0 0 1px #0000001f;
   --shadow-paper-lift: 0 12px 18px #00000066;
+  /* 사용자 프로토타입의 중성 종이와 조작 상태. 결과별 색상은 사용하지 않는다. */
+  --color-paper-surface: #fcfcf8;
+  --color-paper-shade: #ebeae3;
+  --color-paper-back: #f5f4ee;
+  --color-paper-fold: #dcdad2;
+  --color-paper-ink: #000000;
+  --shadow-paper-rest: 0 2px 4px #0000008c;
+  --shadow-paper-hover-glow: 0 0 12px #ffffff99;
+  --shadow-paper-hover: 0 12px 16px #000000b3;
+  --shadow-paper-grab-glow: 0 0 18px #ffffffbf;
+  --shadow-paper-grab: 0 22px 26px #000000bf;
+  --shadow-paper-open: 0 20px 30px #000000bf;
 }
 
 /* 의미 기반 별칭. 토큰이 Shadow DOM :host 안에서 완결되도록 값도 함께 선언한다. */
@@ -84,8 +96,4 @@
   --color-accent-hover: var(--color-primary-500);
   --color-accent-text: var(--color-primary-200);
   --color-focus: var(--color-primary-300);
-  /* 확장 전용 종이 표현. 당첨 여부나 제비 내용과 무관하게 같은 면을 사용한다. */
-  --color-paper-surface: var(--color-gray-100);
-  --color-paper-fold: var(--color-gray-300);
-  --color-paper-back: var(--color-gray-200);
 }
