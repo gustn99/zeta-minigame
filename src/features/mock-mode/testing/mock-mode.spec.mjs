@@ -33,7 +33,8 @@ test('목 모드를 켜면 새로고침 없이 키와 대화가 없는 채팅방
   await expect(toggle).toBeEnabled();
   await expect(chat.getByRole('status')).toHaveText('당번을 정해보세요.');
 
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
   await startDrawing(page);
   await expect(chat.getByRole('button', { name: 'API 키 설정', exact: true })).toBeVisible();
 });
@@ -51,7 +52,6 @@ test('페이지를 새로고침해도 선택한 목 모드를 유지한다', asy
   const chat = await startDrawing(page);
   await expect(chat.getByRole('status')).toHaveText('당번을 정해보세요.');
 
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect(toggle).toBeEnabled();

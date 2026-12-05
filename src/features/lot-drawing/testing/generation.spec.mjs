@@ -101,12 +101,12 @@ test('제비 내용과 결과 약속은 안내나 접근성 문구로도 미리 
   expect(await dialog.ariaSnapshot()).not.toContain(hidden);
 });
 
-test('닫고 다시 실행하면 새 뽑기의 대상 설명과 제비를 표시한다', async ({ page }) => {
+test('채팅방을 옮겨 다시 실행하면 새 뽑기의 대상 설명과 제비를 표시한다', async ({ page }) => {
   await openChat(page);
   const chat = await startDrawing(page);
   const papers = chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem');
   await expect(papers).toHaveCount(2);
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 
   const game = structuredClone(drawingConfiguration);

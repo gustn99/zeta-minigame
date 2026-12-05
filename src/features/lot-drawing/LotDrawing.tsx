@@ -38,16 +38,21 @@ export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot, onConf
 
   return (
     <dialog ref={dialog} aria-label="제비뽑기" tabIndex={-1}
-      onCancel={event => { event.preventDefault(); onClose(); }}
+      onCancel={event => {
+        event.preventDefault();
+        if (state.status !== 'ready') onClose();
+      }}
       className="pointer-events-auto fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden overscroll-none border-0 bg-surface-page p-0 text-content-primary outline-none touch-pan-y backdrop:bg-surface-page">
       <div className="mx-auto flex h-full w-full max-w-[640px] flex-col p-4">
-        <div className="flex shrink-0 items-center justify-between gap-4">
+        <div className="flex min-h-10 shrink-0 items-center justify-between gap-4">
           <h2 className="text-heading">제비뽑기</h2>
-          <button type="button" aria-label="제비뽑기 닫기" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-pill text-content-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
+          {state.status !== 'ready' ? (
+            <button type="button" aria-label="제비뽑기 닫기" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-pill text-content-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          ) : null}
         </div>
 
         {state.status === 'error' ? (

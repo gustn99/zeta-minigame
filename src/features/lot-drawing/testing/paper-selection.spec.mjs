@@ -123,19 +123,17 @@ test('종이 밖에 놓으면 펼치지 않고 다른 종이를 다시 고를 �
   await expectChosen(chat, chosen.index);
 });
 
-test('종이를 잡은 채 종료한 뒤 다시 실행하면 새로 고를 수 있다', async ({ page }) => {
+test('종이가 생성되면 닫기 없이 선택을 진행하고 Escape로도 종료하지 않는다', async ({ page }) => {
   const chat = await openPapers(page);
-  const first = await visiblePaper(page, chat);
-  await page.mouse.move(first.x, first.y);
-  await page.mouse.down();
+  await expect(chat.getByRole('button', { name: '제비뽑기 닫기' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.mouse.up();
-  await expect(chat.getByRole('dialog')).toHaveCount(0);
-
-  await startDrawing(page);
+  await expect(chat.getByRole('dialog')).toBeVisible();
   await expect(chat.getByRole('button', { name: '선택한 제비', exact: true })).toHaveCount(0);
   const chosen = await visiblePaper(page, chat);
   await page.mouse.click(chosen.x, chosen.y);
+  await page.keyboard.press('Escape');
+  await expectChosen(chat, chosen.index);
+  await page.keyboard.press('Escape');
   await expectChosen(chat, chosen.index);
 });
 
@@ -182,13 +180,14 @@ test('혼자 뽑아도 확인으로 사용자 결과를 출력한다', async ({ 
   expect(result.assignments[0].lot.content).toBe(contents[chosen.index]);
 });
 
-test('종이를 고르고 종료한 뒤 새로 고르면 이전 결과를 재사용하지 않는다', async ({ page }) => {
+test('종이를 고른 뒤 채팅방을 옮겨 새로 고르면 이전 결과를 재사용하지 않는다', async ({ page }) => {
   const chat = await openPapers(page);
   const first = await visiblePaper(page, chat);
   await page.mouse.click(first.x, first.y);
   await expectChosen(chat, first.index);
   await confirmResult(page, chat);
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
 
   await startDrawing(page);
   const second = await visiblePaper(page, chat, first);

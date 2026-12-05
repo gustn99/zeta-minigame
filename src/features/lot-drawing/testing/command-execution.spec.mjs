@@ -17,8 +17,7 @@ for (const method of ['Enter', '전송 버튼']) {
     await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
     await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
     await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
-    await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
-    await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeHidden();
+    await expect(chat.getByRole('button', { name: '제비뽑기 닫기' })).toHaveCount(0);
     await expect(input).toBeEmpty();
   });
 }
@@ -37,7 +36,7 @@ test('슬래시 입력만 하거나 Shift+Enter로 줄바꿈하면 게임을 시
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 });
 
-test('닫고 다시 실행하면 새 게임이 열리고, 채팅방을 옮기면 닫힌다', async ({ page }) => {
+test('종이가 생성된 화면에서는 닫기를 제공하지 않고 채팅방을 옮기면 종료한다', async ({ page }) => {
   const chat = page.frameLocator('iframe[title="scene"]');
   const input = chat.getByRole('textbox', { name: '내용 입력하기' });
 
@@ -46,12 +45,7 @@ test('닫고 다시 실행하면 새 게임이 열리고, 채팅방을 옮기면
 
   await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 
-  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
-  await input.fill('/제비뽑기');
-  await input.press('Enter');
-
-  await expect(chat.getByRole('dialog')).toHaveCount(1);
-  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
+  await expect(chat.getByRole('button', { name: '제비뽑기 닫기' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
