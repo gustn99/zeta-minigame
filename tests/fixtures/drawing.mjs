@@ -1,5 +1,6 @@
 export const drawingConfiguration = {
   purpose: '청소 당번 정하기',
+  description: '청소 당번을 정해보세요.',
   participants: [
     { id: 'user', name: '사용자', role: 'user' },
     { id: 'ai', name: '아이', role: 'character' },

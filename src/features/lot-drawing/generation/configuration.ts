@@ -3,6 +3,7 @@ export type Lot = { id: string; content: string; isWinner: boolean };
 
 export type DrawingConfiguration = {
   purpose: string;
+  description: string;
   participants: Participant[];
   lots: Lot[];
   promises: string[];
@@ -55,6 +56,7 @@ function normalize(value: string) {
 export function validateConfiguration(value: unknown): GenerationResult {
   const invalid: GenerationResult = { ok: false, reason: 'invalid-configuration' };
   if (!isRecord(value) || !isText(value.purpose) || value.allocation !== 'one-per-participant') return invalid;
+  if (!isText(value.description) || /[\r\n]/.test(value.description.trim())) return invalid;
   if (!Array.isArray(value.participants) || !value.participants.length || !value.participants.every(isParticipant)) return invalid;
   if (!Array.isArray(value.lots) || !value.lots.length || !value.lots.every(isLot)) return invalid;
   if (!Array.isArray(value.promises) || !value.promises.every(isText)) return invalid;
@@ -86,6 +88,7 @@ export function validateConfiguration(value: unknown): GenerationResult {
     ok: true,
     game: {
       purpose: value.purpose.trim(),
+      description: value.description.trim(),
       participants: participants.map(({ id, name, role }) => ({ id: normalize(id), name: normalize(name), role })),
       lots: lots.map(({ id, content, isWinner }) => ({ id: normalize(id), content: content.trim(), isWinner })),
       promises: value.promises.map(promise => promise.trim()),
