@@ -208,3 +208,19 @@
 manifest에 storage 권한, 서비스 워커, 별도 탭 옵션 페이지를 선언하고 세 진입점을 빌드한다. Google API 호스트 권한과 실제 호출은 다음 단계 범위다. 환경 파일·실제 키·사용자의 브라우저 저장소는 읽지 않는다.
 
 기능 테스트는 합성 저장소와 확장 API로 저장·교체·삭제·재방문·빈 입력·저장 실패·설정 이동 후 재실행을 검증하도록 작성한다. 모의 환경은 실제 Chrome의 저장소 접근 제한과 서비스 워커 수명까지 증명하지 않는다. 에이전트는 타입·빌드·문법 검사만 수행하고 실제 확장과 API 검증은 사용자가 맡는다.
+
+## 현재 5번 구현 기록
+
+사용자 요청으로 게임 UI 대신 검증한 구성 객체를 채팅 프레임 콘솔에 출력한다. 로그 이름은 `[제타 제비뽑기] 자동 구성`이며 키·입력 대화·응답 원문·thinking은 출력하지 않는다. 추첨과 결과 배정은 아직 수행하지 않으며, 콘솔에는 뽑기 전 내용도 들어가므로 게임 UI 연결 시 임시 출력을 제거한다.
+
+Google의 [구조화 출력](https://aistudio.google.com/docs/structured-output), [thinking](https://aistudio.google.com/docs/thinking), [Interactions 응답 계약](https://aistudio.google.com/api-reference/interactions-api)을 확인했다. 백그라운드에서 `POST /v1beta/interactions`, `Api-Revision: 2026-05-20`, 모델 `gemini-4-hydrogen`, `generation_config.thinking_level: low`, JSON Schema `response_format`을 사용한다. REST 응답은 SDK의 편의 속성인 `output_text`를 가정하지 않고 완료된 응답의 `steps` 중 `model_output.content` 텍스트만 읽는다. [Interaction 저장 안내](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)에 따라 `store: false`를 사용하며 Google의 모든 보관 정책을 차단한다고 설명하지 않는다.
+
+구성은 목적, 사용자·캐릭터 참가자, 제비, 기존 약속과 확정 조건을 포함한다. 사용자 정확히 1명, 비어 있지 않은 이름과 내용, 중복 없는 참가자·제비 ID, 참가자당 한 장씩 중복 없이 배정할 수 있는 제비 수를 검사한다. 남는 제비는 허용한다. 대화에서 추출한 확정 참가자·제비 수·당첨 수와 구성의 일치를 확인하고 조건 충돌은 거부한다. 테마와 판정 근거, 캐릭터별 배정과 전달 문구는 생성하지 않는다.
+
+자연어 조건 추출은 모델이 수행한다. 코드 검증은 추출된 조건과 생성 구성의 일치를 검사하며, 원문에서 약속을 누락하거나 의미를 잘못 해석한 경우까지 입증하지 않는다. 실제 대화로 맥락 판정과 약속 보존을 확인해야 한다.
+
+실행마다 확장 내부 Port 하나를 연결한다. 백그라운드는 같은 확장의 채팅 프레임 요청만 받고, 키는 확장 저장소에서 읽어 HTTP 헤더로만 전달한다. Content script에는 구성이나 정해진 오류 코드만 반환한다. 닫기·재실행·방 이동·페이지 이탈·언마운트는 Port를 끊어 fetch를 취소한다. 생성 완료 후 방을 재확인하고 종료된 응답은 상태와 콘솔에 반영하지 않는다.
+
+[Chrome 서비스 워커 수명](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)의 30초 fetch 응답 제한을 고려해 백그라운드 생성 제한 시간을 25초, 채팅 연결 응답 제한 시간을 30초로 정했다. 맥락 없음·구성 오류·키 거부·권한 없음·이용 한도·연결 실패·시간 초과를 구분하며 자동 재호출하지 않는다. 키 관련 실패에는 기존 설정 경로를 제공한다.
+
+manifest에는 Google API 호스트 권한만 추가했다. 환경 파일과 실제 키는 읽지 않으며 실제 API 검증은 사용자가 실행한다. 중요한 도메인 규칙의 단위테스트 14개를 수행했고 타입 검사·빌드·문법 검사로 코드 검증을 수행한다. 합성 API 응답을 사용하는 브라우저 시나리오는 작성만 하며 실행하지 않는다.
