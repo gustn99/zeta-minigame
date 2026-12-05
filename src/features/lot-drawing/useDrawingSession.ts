@@ -9,6 +9,9 @@ import type { DrawingConfiguration, GenerationFailure } from './generation/confi
 import { getConfigurationSource } from './generation/configurationSource';
 import { createPaperPile, type PaperPlacement } from './createPaperPile';
 import { assignLots, type DrawingResult } from './assignLots';
+import { formatResult } from './delivery/formatResult';
+import { sendResult } from './delivery/sendResult';
+import { resolveUserName } from './generation/resolveUserName';
 
 export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
   | 'settings-unavailable' | Exclude<GenerationFailure, 'key-missing' | 'key-invalid' | 'api-forbidden'>;
@@ -24,10 +27,13 @@ export function useDrawingSession() {
   const request = useRef<AbortController | null>(null);
   const startedRoom = useRef<string | null>(null);
   const connection = useRef<ReturnType<typeof connectRoom> | null>(null);
+  const sending = useRef<AbortController | null>(null);
 
   const close = useCallback(() => {
     request.current?.abort();
     request.current = null;
+    sending.current?.abort();
+    sending.current = null;
     startedRoom.current = null;
 
     setState({ status: 'closed' });
@@ -77,6 +83,7 @@ export function useDrawingSession() {
       }
 
       let conversation = '';
+      let userName: string | null = null;
 
       if (configurationSource.requiresConversation) {
         failure = 'conversation-unavailable';
@@ -93,6 +100,7 @@ export function useDrawingSession() {
         }
 
         conversation = result.context.text;
+        userName = result.context.userName;
       }
 
       failure = 'room-unavailable';
@@ -139,8 +147,9 @@ export function useDrawingSession() {
         return;
       }
 
-      const pile = createPaperPile(generated.game.lots.map(lot => lot.id), Math.random);
-      setState({ status: 'ready', game: generated.game, pile, selectedLotId: null, result: null });
+      const game = resolveUserName(generated.game, userName);
+      const pile = createPaperPile(game.lots.map(lot => lot.id), Math.random);
+      setState({ status: 'ready', game, pile, selectedLotId: null, result: null });
     } catch {
       if (attempt.signal.aborted) return;
 
@@ -163,10 +172,35 @@ export function useDrawingSession() {
     });
   }, [state]);
 
-  const printResult = useCallback(() => {
-    if (state.status !== 'ready' || !state.result) return;
+  const confirm = useCallback(async () => {
+    const rooms = connection.current;
+    const roomId = startedRoom.current;
+    if (state.status !== 'ready' || !state.result || !rooms || !roomId || sending.current) return;
 
-    console.info('[제타 제비뽑기] 추첨 결과', state.result);
+    const attempt = new AbortController();
+    sending.current = attempt;
+    const text = formatResult(state.game.resultNarration, state.result);
+
+    // 채팅으로 돌아가도 전송 확인은 이어 간다. 방 이동·새 게임·페이지 이탈은 close가 취소한다.
+    request.current?.abort();
+    request.current = null;
+    flushSync(() => setState({ status: 'closed' }));
+
+    try {
+      await sendResult({
+        text,
+        roomId,
+        getCurrentRoom: rooms.getCurrentRoom,
+        signal: attempt.signal,
+      });
+    } catch {
+      // 종료된 전송으로 게임 화면을 다시 열지 않는다.
+    } finally {
+      if (sending.current === attempt) {
+        sending.current = null;
+        startedRoom.current = null;
+      }
+    }
   }, [state]);
 
   const openSettings = useCallback(async () => {
@@ -195,6 +229,8 @@ export function useDrawingSession() {
       window.removeEventListener('pagehide', close);
 
       request.current?.abort();
+      sending.current?.abort();
+      sending.current = null;
       request.current = null;
       startedRoom.current = null;
       connection.current = null;
@@ -203,5 +239,5 @@ export function useDrawingSession() {
     };
   }, [close]);
 
-  return { state, start, close, openSettings, selectLot, printResult };
+  return { state, start, close, openSettings, selectLot, confirm };
 }

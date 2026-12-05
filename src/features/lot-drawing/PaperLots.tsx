@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { PaperPlacement } from './createPaperPile';
 import { FoldedPaper } from './FoldedPaper';
 import { usePaperSelection } from './usePaperSelection';
+import { ResultConfirmation } from './delivery/ResultConfirmation';
 
 type PaperLotsProps = {
   description: string;
@@ -90,10 +91,7 @@ export function PaperLots({ description, pile, selectedId, selectedContent, onSe
       </div>
 
       <footer className="paper-confirm">
-        {opened ? (
-          <button type="button" onClick={onConfirm} disabled={!onConfirm}
-            className="min-h-10 rounded-pill border border-border-default px-6 py-2 text-body text-content-primary enabled:cursor-pointer enabled:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed">확인</button>
-        ) : null}
+        {opened ? <ResultConfirmation onConfirm={onConfirm} /> : null}
       </footer>
     </div>
   );

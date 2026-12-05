@@ -1,11 +1,12 @@
 export type ConversationEntry =
-  | { kind: 'bubble'; speaker: 'user'; text: string }
+  | { kind: 'bubble'; speaker: 'user'; name: string | null; text: string }
   | { kind: 'bubble'; speaker: 'character'; name: string | null; text: string }
   | { kind: 'narration'; text: string };
 
 export type ConversationContext = {
   entries: readonly ConversationEntry[];
   bubbleCount: number;
+  userName: string | null;
   text: string;
 };
 
@@ -34,15 +35,27 @@ export function selectRecentContext(entries: readonly ConversationEntry[]): Conv
   }
 
   const selected = entries.slice(start);
+  let userName: string | null = null;
 
-  return { entries: selected, bubbleCount, text: selected.map(serializeEntry).join('\n') };
+  for (const entry of selected) {
+    if (entry.kind === 'bubble' && entry.speaker === 'user' && isUserName(entry.name)) userName = entry.name;
+  }
+
+  return { entries: selected, bubbleCount, userName, text: selected.map(serializeEntry).join('\n') };
 }
 
 function serializeEntry(entry: ConversationEntry): string {
   if (entry.kind === 'narration') return `[나레이션] ${entry.text}`;
-  if (entry.speaker === 'user') return `[사용자] ${entry.text}`;
+  if (entry.speaker === 'user') {
+    const speaker = isUserName(entry.name) ? `[사용자: ${entry.name}]` : '[사용자]';
+    return `${speaker} ${entry.text}`;
+  }
 
   const speaker = entry.name ? `[캐릭터: ${entry.name}]` : '[캐릭터]';
 
   return `${speaker} ${entry.text}`;
+}
+
+function isUserName(name: string | null): name is string {
+  return !!name && !['나', '사용자', '플레이어', 'user'].includes(name);
 }

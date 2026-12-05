@@ -27,6 +27,11 @@ for (const [name, change] of [
   ['조건 충돌', game => { game.conditions.conflict = true; }],
   ['미지원 배정 방식', game => { game.allocation = 'repeat'; }],
   ['빈 제비 내용', game => { game.lots[0].content = ' '; }],
+  ['결과 서술 누락', game => { delete game.resultNarration; }],
+  ['빈 결과 첫 문장', game => { game.resultNarration.opening = ' '; }],
+  ['여러 줄인 결과 첫 문장', game => { game.resultNarration.opening = '첫 문장\n다음 문장'; }],
+  ['합의한 행동의 결과 서술 누락', game => { game.resultNarration.closing = ''; }],
+  ['합의가 없는데 추가한 후속 상황', game => { game.promises = []; }],
 ]) {
   test(`실행할 수 없는 구성 거부: ${name}`, () => {
     const game = structuredClone(drawingConfiguration);
@@ -45,4 +50,11 @@ test('인원보다 제비가 많아도 전원에게 한 장씩 배정 가능하�
 test('뽑기 맥락이 없으면 게임 구성을 반환하지 않음', () => {
   assert.deepEqual(parseGeneration({ found: false, game: null }), { ok: false, reason: 'no-context' });
   assert.deepEqual(parseGeneration({ found: false, game: drawingConfiguration }), { ok: false, reason: 'invalid-configuration' });
+});
+
+test('후속 행동에 대한 합의가 없으면 결과 뒤에 덧붙일 문장 없이 허용', () => {
+  const game = structuredClone(drawingConfiguration);
+  game.promises = [];
+  game.resultNarration.closing = '';
+  assert.equal(parseGeneration({ found: true, game }).ok, true);
 });

@@ -41,6 +41,7 @@
     const messages = document.getElementById('messages');
     const surface = document.getElementById('surface');
     const latest = document.getElementById('latest');
+    const userName = new URLSearchParams(location.search).get('userName') || '나';
 
     latest.remove();
     latest.hidden = false;
@@ -53,7 +54,8 @@
       item.dataset.key = `message-${index}`;
       const content = document.createElement('div');
       content.id = `message-${index}`;
-      content.innerHTML = `<div class="${user ? 'ml-auto ' : ''}flex-row items-start py-2"><div><span class="caption1 wrap-break-word">${user ? '나' : '민수'}</span><div><div class="message-context-menu-trigger"><div class="chat"></div></div></div></div></div>`;
+      content.innerHTML = `<div class="${user ? 'ml-auto ' : ''}flex-row items-start py-2"><div><span class="caption1 wrap-break-word"></span><div><div class="message-context-menu-trigger"><div class="chat"></div></div></div></div></div>`;
+      content.querySelector('span.caption1').textContent = user ? userName : '민수';
       content.querySelector('.chat').textContent = text;
       item.append(content);
       surface.append(item);
@@ -114,16 +116,60 @@
     });
 
     const input = document.querySelector('textarea');
+    const sendButton = document.querySelector('[data-testid="chat-send-button"]');
+    const delivery = new URLSearchParams(location.search).get('delivery');
     let draft = '';
-    input.addEventListener('input', () => { draft = input.value; });
+    let busyOnce = false;
+    input.addEventListener('input', () => {
+      draft = input.value;
+      if (delivery === 'busy' && draft.startsWith('@:') && !busyOnce) {
+        busyOnce = true;
+        sendButton.disabled = true;
+        setTimeout(() => { sendButton.disabled = false; }, 250);
+      }
+    });
+
+    function addResult(text) {
+      const content = addMessage('');
+      const narration = document.createElement('div');
+      narration.className = 'message-context-menu-trigger flex-row';
+      narration.innerHTML = '<svg aria-hidden="true" width="16" height="16"></svg><div class="chat"></div>';
+      narration.querySelector('.chat').textContent = text.slice(2).trim();
+      content.replaceChildren(narration);
+
+      if (delivery === 'reply') addMessage('뽑은 결과를 확인했어.');
+      if (delivery === 'rollback') {
+        setTimeout(() => {
+          content.parentElement.remove();
+          const error = document.createElement('p');
+          error.role = 'alert';
+          error.textContent = '답변을 만들지 못했어요.';
+          document.querySelector('main').append(error);
+        }, 250);
+      }
+    }
 
     function send() {
-      if (!draft) return;
+      if (!draft || sendButton.disabled) return;
 
-      addMessage(draft, true);
+      const text = draft;
+      if (delivery === 'unacknowledged' && text.startsWith('@:')) return;
+
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      messages.scrollTop = 0;
+
+      if (delivery === 'silent' && text.startsWith('@:')) return;
+
+      if (delivery === 'delayed' && text.startsWith('@:')) {
+        setTimeout(() => {
+          addResult(text);
+          messages.scrollTop = 0;
+        }, 1000);
+      } else {
+        if (text.startsWith('@:')) addResult(text);
+        else addMessage(text, true);
+        messages.scrollTop = 0;
+      }
     }
 
     document.querySelector('[data-testid="chat-send-button"]').addEventListener('click', send);

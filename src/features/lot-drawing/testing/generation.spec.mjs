@@ -91,6 +91,7 @@ test('제비 내용과 결과 약속은 안내나 접근성 문구로도 미리 
   const game = structuredClone(drawingConfiguration);
   game.purpose = hidden;
   game.promises = [hidden];
+  game.resultNarration.closing = hidden;
   game.lots[0].content = hidden;
   await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse({ found: true, game }) }));
 

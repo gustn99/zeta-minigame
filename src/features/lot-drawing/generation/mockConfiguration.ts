@@ -4,6 +4,10 @@ import { validateConfiguration, type DrawingConfiguration, type GenerationResult
 const mockConfiguration: DrawingConfiguration = {
   purpose: '당번 정하기',
   description: '당번을 정해보세요.',
+  resultNarration: {
+    opening: '당번을 정하는 제비뽑기가 끝났다.',
+    closing: '당첨된 사람이 당번을 맡게 되었다.',
+  },
   participants: [
     { id: 'user', name: '사용자', role: 'user' },
     { id: 'friend-1', name: '친구 1', role: 'character' },

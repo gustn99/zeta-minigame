@@ -16,7 +16,7 @@ async function startDrawing(page) {
   return chat;
 }
 
-async function openPapers(page, { alone = false } = {}) {
+async function openPapers(page, { alone = false, noPromises = false } = {}) {
   await openChat(page);
   const game = structuredClone(drawingConfiguration);
   game.lots = contents.map((content, index) => ({ id: `choice-${index}`, content, isWinner: index === 0 }));
@@ -24,6 +24,10 @@ async function openPapers(page, { alone = false } = {}) {
   if (alone) {
     game.participants = game.participants.filter(participant => participant.role === 'user');
     game.conditions.participantNames = game.participants.map(participant => participant.name);
+  }
+  if (noPromises) {
+    game.promises = [];
+    game.resultNarration.closing = '';
   }
   await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse({ found: true, game }) }));
   return startDrawing(page);
@@ -137,47 +141,49 @@ test('종이가 생성되면 닫기 없이 선택을 진행하고 Escape로도 �
   await expectChosen(chat, chosen.index);
 });
 
-async function confirmResult(page, chat) {
-  const printed = page.waitForEvent('console', {
-    predicate: message => message.type() === 'info' && message.text().startsWith('[제타 제비뽑기] 추첨 결과'),
-  });
+async function confirmResult(chat) {
   await chat.getByRole('button', { name: '확인', exact: true }).click();
-  return (await printed).args()[1].jsonValue();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+  return chat.getByRole('region', { name: '대화 내용' }).locator('.message-context-menu-trigger .chat').filter({ hasText: drawingConfiguration.resultNarration.opening }).last().innerText();
 }
 
-test('확인을 누르면 전원의 결과를 콘솔에 출력하고 다시 눌러도 같은 결과를 출력한다', async ({ page }) => {
-  const results = [];
-  page.on('console', message => {
-    if (message.text().startsWith('[제타 제비뽑기] 추첨 결과')) results.push(message);
-  });
+test('확인을 누르면 선택한 결과와 전원의 배정·약속을 대화로 보내고 닫는다', async ({ page }) => {
   const chat = await openPapers(page);
   const chosen = await visiblePaper(page, chat);
   await page.mouse.click(chosen.x, chosen.y);
   await expectChosen(chat, chosen.index);
-  expect(results).toHaveLength(0);
+  await expect(chat.getByRole('region', { name: '대화 내용', includeHidden: true }).getByText(drawingConfiguration.resultNarration.opening, { exact: false })).toHaveCount(0);
 
-  const result = await confirmResult(page, chat);
-  expect(result.assignments).toHaveLength(2);
-  expect(result.assignments.find(item => item.participant.role === 'user').lot).toMatchObject({
-    id: `choice-${chosen.index}`, content: contents[chosen.index],
-  });
-  expect(result.assignments.map(item => item.participant.id).sort()).toEqual(drawingConfiguration.participants.map(item => item.id).sort());
-  expect(new Set(result.assignments.map(item => item.lot.id)).size).toBe(2);
-  expect(result.promises).toEqual(drawingConfiguration.promises);
-  expect(await confirmResult(page, chat)).toEqual(result);
-  await expectChosen(chat, chosen.index);
+  const text = await confirmResult(chat);
+  expect(text.startsWith(drawingConfiguration.resultNarration.opening)).toBe(true);
+  expect(text).toContain(`나는 "${contents[chosen.index]}"를`);
+  expect(text).toContain(drawingConfiguration.resultNarration.closing);
+  expect(text).not.toContain('뽑는 대상:');
+  expect(text).not.toContain('앞서 정한 약속:');
+  const characterContent = text.match(/아이는 "([^"]+)"/)[1];
+  expect(contents.filter((_, index) => index !== chosen.index)).toContain(characterContent);
 });
 
-test('혼자 뽑아도 확인으로 사용자 결과를 출력한다', async ({ page }) => {
+test('혼자 뽑아도 확인으로 사용자 결과만 대화에 보낸다', async ({ page }) => {
   const chat = await openPapers(page, { alone: true });
   const chosen = await visiblePaper(page, chat);
   await page.mouse.click(chosen.x, chosen.y);
   await expectChosen(chat, chosen.index);
 
-  const result = await confirmResult(page, chat);
-  expect(result.assignments).toHaveLength(1);
-  expect(result.assignments[0].participant.role).toBe('user');
-  expect(result.assignments[0].lot.content).toBe(contents[chosen.index]);
+  const text = await confirmResult(chat);
+  expect(text).toContain(`나는 "${contents[chosen.index]}"를`);
+  expect(text).not.toContain('아이는 ');
+});
+
+test('결과 이후에 대한 합의가 없으면 추첨 결과만 전달한다', async ({ page }) => {
+  const chat = await openPapers(page, { noPromises: true });
+  const chosen = await visiblePaper(page, chat);
+  await page.mouse.click(chosen.x, chosen.y);
+  await expectChosen(chat, chosen.index);
+
+  const text = await confirmResult(chat);
+  expect(text).toContain(`나는 "${contents[chosen.index]}"를`);
+  expect(text).not.toContain(drawingConfiguration.resultNarration.closing);
 });
 
 test('종이를 고른 뒤 채팅방을 옮겨 새로 고르면 이전 결과를 재사용하지 않는다', async ({ page }) => {
@@ -185,7 +191,6 @@ test('종이를 고른 뒤 채팅방을 옮겨 새로 고르면 이전 결과를
   const first = await visiblePaper(page, chat);
   await page.mouse.click(first.x, first.y);
   await expectChosen(chat, first.index);
-  await confirmResult(page, chat);
   await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 
@@ -193,6 +198,5 @@ test('종이를 고른 뒤 채팅방을 옮겨 새로 고르면 이전 결과를
   const second = await visiblePaper(page, chat, first);
   await page.mouse.click(second.x, second.y);
   await expectChosen(chat, second.index);
-  const result = await confirmResult(page, chat);
-  expect(result.assignments.find(item => item.participant.role === 'user').lot.id).toBe(`choice-${second.index}`);
+  expect(await confirmResult(chat)).toContain(`나는 "${contents[second.index]}"를`);
 });

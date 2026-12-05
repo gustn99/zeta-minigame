@@ -174,12 +174,12 @@ function readEntries(log: HTMLElement): ConversationEntry[] | null {
       const row = bubbleRow(panel, item);
       if (!row) return null;
 
-      if (row.classList.contains('ml-auto')) {
-        entries.push({ kind: 'bubble', speaker: 'user', text });
-      } else {
-        const name = row.querySelector<HTMLElement>('span.caption1.wrap-break-word:not([aria-hidden="true"])')?.innerText.trim()
-          || row.querySelector<HTMLImageElement>('img[alt]')?.alt.trim() || null;
+      const label = row.querySelector<HTMLElement>('span.caption1.wrap-break-word:not([aria-hidden="true"])')?.innerText.trim();
 
+      if (row.classList.contains('ml-auto')) {
+        entries.push({ kind: 'bubble', speaker: 'user', name: label || null, text });
+      } else {
+        const name = label || row.querySelector<HTMLImageElement>('img[alt]')?.alt.trim() || null;
         entries.push({ kind: 'bubble', speaker: 'character', name, text });
       }
     }

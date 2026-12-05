@@ -1,9 +1,11 @@
 export type Participant = { id: string; name: string; role: 'user' | 'character' };
 export type Lot = { id: string; content: string; isWinner: boolean };
+export type ResultNarration = { opening: string; closing: string };
 
 export type DrawingConfiguration = {
   purpose: string;
   description: string;
+  resultNarration: ResultNarration;
   participants: Participant[];
   lots: Lot[];
   promises: string[];
@@ -61,6 +63,12 @@ export function validateConfiguration(value: unknown): GenerationResult {
   if (!Array.isArray(value.lots) || !value.lots.length || !value.lots.every(isLot)) return invalid;
   if (!Array.isArray(value.promises) || !value.promises.every(isText)) return invalid;
 
+  const narration = value.resultNarration;
+  if (!isRecord(narration) || !isText(narration.opening) || /[\r\n]/.test(narration.opening.trim())
+    || typeof narration.closing !== 'string') return invalid;
+  if (value.promises.length > 0 && !narration.closing.trim()) return invalid;
+  if (value.promises.length === 0 && narration.closing.trim()) return invalid;
+
   const conditions = value.conditions;
   if (!isRecord(conditions) || typeof conditions.conflict !== 'boolean' || conditions.conflict) return invalid;
   if (!isCount(conditions.lotCount) || !isCount(conditions.winnerCount)) return invalid;
@@ -89,6 +97,7 @@ export function validateConfiguration(value: unknown): GenerationResult {
     game: {
       purpose: value.purpose.trim(),
       description: value.description.trim(),
+      resultNarration: { opening: narration.opening.trim(), closing: narration.closing.trim() },
       participants: participants.map(({ id, name, role }) => ({ id: normalize(id), name: normalize(name), role })),
       lots: lots.map(({ id, content, isWinner }) => ({ id: normalize(id), content: content.trim(), isWinner })),
       promises: value.promises.map(promise => promise.trim()),
