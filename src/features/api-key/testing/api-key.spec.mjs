@@ -76,9 +76,10 @@ test('키가 없으면 설정으로 이동하고, 저장 후 명령어를 다시
   await expect(settings.getByRole('status')).toHaveText('API 키를 저장했어요. 채팅에서 /제비뽑기를 다시 실행해 주세요.');
   await settings.close();
 
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
   await input.fill('/제비뽑기');
   await input.press('Enter');
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 
   await page.goto(settingsUrl);
   await page.getByRole('button', { name: '저장한 키 삭제' }).click();

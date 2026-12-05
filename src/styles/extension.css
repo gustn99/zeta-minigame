@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @import "./tokens.css";
+@import "../features/lot-drawing/paper.css";
 @source "../";
 
 /* 페이지 전체에 CSS를 주입하지 않는다. 이 시트는 ShadowRoot의 style에만 들어간다. */

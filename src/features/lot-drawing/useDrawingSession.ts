@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { connectRoom } from '../../integrations/zeta/roomMessaging';
 import { isKeyConfigured, openKeySettings } from '../api-key/connection';
@@ -6,6 +7,7 @@ import { isKeyConfigured, openKeySettings } from '../api-key/connection';
 import { readLatestConversation } from './context/readLatestConversation';
 import type { DrawingConfiguration, GenerationFailure } from './generation/configuration';
 import { configurationSource } from './generation/configurationSource';
+import { createPaperPile, type PaperPlacement } from './createPaperPile';
 
 export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
   | 'settings-unavailable' | Exclude<GenerationFailure, 'key-missing' | 'key-invalid' | 'api-forbidden'>;
@@ -13,7 +15,7 @@ export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversati
 export type DrawingState =
   | { status: 'closed' | 'checking-room' | 'checking-key' | 'reading-conversation' | 'generating' }
   | { status: 'needs-key'; reason: 'missing' | 'invalid' | 'forbidden' }
-  | { status: 'ready'; game: DrawingConfiguration }
+  | { status: 'ready'; game: DrawingConfiguration; pile: PaperPlacement[] }
   | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
@@ -40,7 +42,7 @@ export function useDrawingSession() {
 
     const attempt = new AbortController();
     request.current = attempt;
-    setState({ status: 'checking-room' });
+    flushSync(() => setState({ status: 'checking-room' }));
     let failure: DrawingFailure = 'room-unavailable';
 
     try {
@@ -131,8 +133,8 @@ export function useDrawingSession() {
         return;
       }
 
-      console.info('[제타 제비뽑기] 자동 구성', generated.game);
-      setState({ status: 'ready', game: generated.game });
+      const pile = createPaperPile(generated.game.lots.map(lot => lot.id), Math.random);
+      setState({ status: 'ready', game: generated.game, pile });
     } catch {
       if (attempt.signal.aborted) return;
 

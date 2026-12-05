@@ -66,6 +66,9 @@
   --shadow-composer: 0 0 6px #151516;
   /* 확장 전용: 겹친 대화와 목록의 경계를 보완하는 약한 그림자. */
   --shadow-command-menu: 0 2px 8px #00000033;
+  /* 확장용 3D 종이의 면 경계와 들어 올린 그림자. */
+  --shadow-paper-layer: inset 0 0 0 1px #0000001f;
+  --shadow-paper-lift: 0 12px 18px #00000066;
 }
 
 /* 의미 기반 별칭. 토큰이 Shadow DOM :host 안에서 완결되도록 값도 함께 선언한다. */
@@ -81,4 +84,8 @@
   --color-accent-hover: var(--color-primary-500);
   --color-accent-text: var(--color-primary-200);
   --color-focus: var(--color-primary-300);
+  /* 확장 전용 종이 표현. 당첨 여부나 제비 내용과 무관하게 같은 면을 사용한다. */
+  --color-paper-surface: var(--color-gray-100);
+  --color-paper-fold: var(--color-gray-300);
+  --color-paper-back: var(--color-gray-200);
 }

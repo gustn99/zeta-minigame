@@ -15,12 +15,11 @@ for (const method of ['Enter', '전송 버튼']) {
     else await chat.getByRole('button', { name: '전송', exact: true }).click();
 
     await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
-    await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+    await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
     await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
-    await expect(input).toBeEmpty();
-
     await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
     await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeHidden();
+    await expect(input).toBeEmpty();
   });
 }
 
@@ -38,20 +37,21 @@ test('슬래시 입력만 하거나 Shift+Enter로 줄바꿈하면 게임을 시
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 });
 
-test('다시 실행해도 열린 게임은 하나이고, 채팅방을 옮기면 닫힌다', async ({ page }) => {
+test('닫고 다시 실행하면 새 게임이 열리고, 채팅방을 옮기면 닫힌다', async ({ page }) => {
   const chat = page.frameLocator('iframe[title="scene"]');
   const input = chat.getByRole('textbox', { name: '내용 입력하기' });
 
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog')).toHaveCount(1);
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 
   await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
@@ -60,7 +60,7 @@ test('다시 실행해도 열린 게임은 하나이고, 채팅방을 옮기면 
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog')).toBeVisible();
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
   await expect(chat.getByRole('alert')).toHaveCount(0);
 });
 
@@ -101,7 +101,7 @@ test('목록을 닫은 뒤에도 정확한 명령어를 Enter로 실행할 수 �
   await input.press('Enter');
 
   await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test('대화를 위로 스크롤해도 전송 버튼으로 명령어를 실행�
   await input.fill('/제비뽑기');
   await chat.getByRole('button', { name: '전송', exact: true }).click();
 
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/제비뽑기', { exact: true })).toHaveCount(0);
 });
 
@@ -135,6 +135,6 @@ test('채팅방을 확인하지 못하면 안내 후 종료하고, 다른 방에
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
   await expect(chat.getByRole('alert')).toHaveCount(0);
 });

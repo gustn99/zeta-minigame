@@ -42,7 +42,7 @@ for (const key of ['ArrowDown', 'ArrowUp']) {
     await expect(input).toBeFocused();
     await input.press('Enter');
 
-    await expectDrawingStarted(chat, input);
+    await expectDrawingStarted(chat);
     await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/', { exact: true })).toHaveCount(0);
   });
 }
@@ -54,8 +54,10 @@ test('명령어를 직접 클릭하면 선택한 명령어를 실행한다', asy
   await input.fill('/다른명령어');
   await chat.getByRole('option', { name: /\/제비뽑기/ }).click();
 
-  await expectDrawingStarted(chat, input);
+  await expectDrawingStarted(chat);
   await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('/다른명령어', { exact: true })).toHaveCount(0);
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await expect(input).toBeEmpty();
   await expect(input).toBeFocused();
 });
 
@@ -67,7 +69,7 @@ test('정확한 명령어를 입력하면 해당 항목을 선택하고 Enter로
   await expect(chat.getByRole('option', { name: /\/제비뽑기/ })).toHaveAttribute('aria-selected', 'true');
   await input.press('Enter');
 
-  await expectDrawingStarted(chat, input);
+  await expectDrawingStarted(chat);
   await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 });
@@ -134,12 +136,11 @@ test('위로 1600px 스크롤한 상태에서도 목록을 보고 선택해 실�
   await input.press('ArrowDown');
   await input.press('Enter');
 
-  await expectDrawingStarted(chat, input);
+  await expectDrawingStarted(chat);
 });
 
-async function expectDrawingStarted(chat, input) {
+async function expectDrawingStarted(chat) {
   await expect(chat.getByRole('dialog', { name: '제비뽑기', exact: true })).toBeVisible();
   await expect(chat.getByRole('heading', { name: '제비뽑기', exact: true })).toBeVisible();
   await expect(chat.getByRole('region', { name: '미니게임 명령어' })).toBeHidden();
-  await expect(input).toBeEmpty();
 }

@@ -3,18 +3,6 @@ import { drawingConfiguration, interactionResponse } from '../../../../tests/fix
 import { openChat } from '../../../../tests/support/zeta.mjs';
 
 const apiUrl = 'https://generativelanguage.googleapis.com/**';
-const resultLabel = '[제타 제비뽑기] 자동 구성';
-
-function collectConfigurations(page) {
-  const results = [];
-  page.on('console', message => {
-    if (message.type() === 'info' && message.text().startsWith(resultLabel)) {
-      results.push(message.args()[1].jsonValue());
-    }
-  });
-
-  return () => Promise.all(results);
-}
 
 async function startDrawing(page) {
   const chat = page.frameLocator('iframe[title="scene"]');
@@ -24,13 +12,113 @@ async function startDrawing(page) {
   return chat;
 }
 
-test('명령어를 실행하면 생성한 구성을 콘솔에서 확인할 수 있다', async ({ page }) => {
-  await openChat(page);
-  const configurations = collectConfigurations(page);
+test('목 모드는 키와 대화 없이 로딩 후 제비를 표시하고, 로딩 중 닫으면 종료한다', async ({ page }) => {
+  await openChat(page, { useMock: true, apiKeyConfigured: false, conversation: 'intro-only' });
   const chat = await startDrawing(page);
 
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
-  await expect.poll(configurations).toEqual([drawingConfiguration]);
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+
+  await startDrawing(page);
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
+
+  await expect(chat.getByRole('status')).toHaveText('당번을 정해보세요.');
+  await expect(chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem')).toHaveCount(4);
+  await expect(chat.getByRole('list', { name: '참가자', exact: true })).toHaveCount(0);
+});
+
+test('명령어를 실행하면 뽑는 대상의 설명과 내용을 가린 제비만 볼 수 있다', async ({ page }) => {
+  await openChat(page);
+  const chat = await startDrawing(page);
+  const dialog = chat.getByRole('dialog', { name: '제비뽑기', exact: true });
+
+  await expect(dialog.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
+  await expect(dialog.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem')).toHaveCount(2);
+  await expect(dialog.getByRole('listitem', { name: '접힌 제비', exact: true })).toHaveCount(2);
+  await expect(dialog.getByText('함께 뽑는 사람', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('list', { name: '참가자', exact: true })).toHaveCount(0);
+  await expect(dialog.getByText('1', { exact: true })).toHaveCount(0);
+});
+
+test('로딩 중 스크롤해도 뒤 대화는 움직이지 않고, 닫은 뒤 다시 스크롤할 수 있다', async ({ page }) => {
+  await openChat(page);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.context().route(apiUrl, async route => {
+    await held;
+    await route.fulfill({ json: interactionResponse() }).catch(() => {});
+  });
+  const requested = page.waitForRequest(apiUrl);
+  const chat = await startDrawing(page);
+  await requested;
+
+  try {
+    const dialog = chat.getByRole('dialog', { name: '제비뽑기', exact: true });
+    await expect(dialog.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
+    await dialog.hover();
+    await page.mouse.wheel(0, -1600);
+    await page.keyboard.press('PageUp');
+    await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+
+    await expect(chat.getByRole('log').getByText('대화 40: 오늘은 어떤 이야기를 할까?', { exact: true })).toBeInViewport();
+    await expect(chat.getByRole('textbox', { name: '내용 입력하기' })).toBeFocused();
+    await chat.getByRole('log').hover();
+    await page.mouse.wheel(0, -1600);
+    await expect(chat.getByRole('button', { name: '최신 대화로 이동' })).toBeVisible();
+  } finally {
+    release();
+  }
+});
+
+test('로딩 중 Escape를 누르면 닫히고 다시 채팅할 수 있다', async ({ page }) => {
+  await openChat(page, { useMock: true, apiKeyConfigured: false, conversation: 'intro-only' });
+  const chat = await startDrawing(page);
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
+  await page.keyboard.press('Escape');
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+
+  const input = chat.getByRole('textbox', { name: '내용 입력하기' });
+  await expect(input).toBeFocused();
+  await input.fill('계속 이야기하자');
+  await input.press('Enter');
+  await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('계속 이야기하자', { exact: true })).toBeVisible();
+});
+
+test('제비 내용과 결과 약속은 안내나 접근성 문구로도 미리 공개하지 않는다', async ({ page }) => {
+  await openChat(page);
+  const hidden = '당첨자는 비밀 장소에서 노래하기';
+  const game = structuredClone(drawingConfiguration);
+  game.purpose = hidden;
+  game.promises = [hidden];
+  game.lots[0].content = hidden;
+  await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse({ found: true, game }) }));
+
+  const chat = await startDrawing(page);
+  const dialog = chat.getByRole('dialog', { name: '제비뽑기', exact: true });
+  await expect(dialog.getByRole('list', { name: '내용을 가린 제비', exact: true })).toBeVisible();
+  await expect(dialog.getByText(hidden)).toHaveCount(0);
+  expect(await dialog.ariaSnapshot()).not.toContain(hidden);
+});
+
+test('닫고 다시 실행하면 새 뽑기의 대상 설명과 제비를 표시한다', async ({ page }) => {
+  await openChat(page);
+  const chat = await startDrawing(page);
+  const papers = chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem');
+  await expect(papers).toHaveCount(2);
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+
+  const game = structuredClone(drawingConfiguration);
+  game.purpose = '점심 메뉴 정하기';
+  game.description = '오늘의 점심 메뉴를 정해보세요.';
+  game.lots.push({ id: 'extra', content: '오늘은 쉬기', isWinner: false });
+  game.conditions.lotCount = 3;
+  await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse({ found: true, game }) }));
+  await startDrawing(page);
+
+  await expect(papers).toHaveCount(3);
+  await expect(chat.getByRole('status')).toHaveText('오늘의 점심 메뉴를 정해보세요.');
 });
 
 for (const [name, response, message] of [
@@ -44,12 +132,10 @@ for (const [name, response, message] of [
   test(`${name}이면 안내 후 종료하고 구성을 출력하지 않는다`, async ({ page }) => {
     await openChat(page);
     await page.context().route(apiUrl, route => route.fulfill({ json: response }));
-    const configurations = collectConfigurations(page);
     const chat = await startDrawing(page);
 
     await expect(chat.getByRole('alert')).toHaveText(message);
     await expect(chat.getByRole('dialog')).toHaveCount(0);
-    expect(await configurations()).toEqual([]);
   });
 }
 
@@ -76,7 +162,7 @@ test('이용 한도에 도달하면 안내하고 사용자가 다시 실행할 �
 
   await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse() }));
   await startDrawing(page);
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 });
 
 test('Gemini 서버가 일시적으로 응답하지 못하면 원인과 비밀 없는 진단 정보를 확인할 수 있다', async ({ page }) => {
@@ -106,8 +192,10 @@ test('생성이 제한 시간을 넘으면 안내 후 종료한다', async ({ pa
     await route.fulfill({ json: interactionResponse() }).catch(() => {});
   });
 
+  const requested = page.waitForRequest(apiUrl);
   const chat = await startDrawing(page);
-  await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들고 있어요.');
+  await requested;
+  await expect(chat.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
   await page.clock.fastForward(26000);
 
   await expect(chat.getByRole('alert')).toHaveText('제비뽑기 구성을 만드는 데 시간이 오래 걸려요. 잠시 후 다시 실행해 주세요.');
@@ -115,10 +203,12 @@ test('생성이 제한 시간을 넘으면 안내 후 종료한다', async ({ pa
   release();
 });
 
-for (const action of ['닫기', '방 이동', '재실행']) {
-  test(`생성 중 ${action} 후 이전 응답이 도착해도 구성을 출력하지 않는다`, async ({ page }) => {
+for (const action of ['닫기', '방 이동', '닫고 재실행']) {
+  test(`생성 중 ${action} 후 이전 응답이 도착해도 이전 제비 화면을 표시하지 않는다`, async ({ page }) => {
     await openChat(page);
-    const configurations = collectConfigurations(page);
+    const newGame = structuredClone(drawingConfiguration);
+    newGame.lots.push({ id: 'extra', content: '오늘은 쉬기', isWinner: false });
+    newGame.conditions.lotCount = 3;
     let release;
     let delivered;
     let first = true;
@@ -126,7 +216,7 @@ for (const action of ['닫기', '방 이동', '재실행']) {
     const responseDelivered = new Promise(resolve => { delivered = resolve; });
     await page.context().route(apiUrl, async route => {
       if (!first) {
-        await route.fulfill({ json: interactionResponse() });
+        await route.fulfill({ json: interactionResponse({ found: true, game: newGame }) });
         return;
       }
 
@@ -136,15 +226,20 @@ for (const action of ['닫기', '방 이동', '재실행']) {
       delivered();
     });
 
+    const requested = page.waitForRequest(apiUrl);
     const chat = await startDrawing(page);
-    await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들고 있어요.');
+    await requested;
+    await expect(chat.getByRole('status')).toHaveText('제비뽑기를 만들고 있어요.');
 
     if (action === '닫기') await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
     else if (action === '방 이동') await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
-    else await startDrawing(page);
+    else {
+      await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+      await startDrawing(page);
+    }
 
-    if (action === '재실행') {
-      await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
+    if (action === '닫고 재실행') {
+      await expect(chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem')).toHaveCount(3);
     } else {
       await expect(chat.getByRole('dialog')).toHaveCount(0);
     }
@@ -153,7 +248,10 @@ for (const action of ['닫기', '방 이동', '재실행']) {
     await responseDelivered;
     // 브라우저의 예약 작업을 진행한 뒤에도 종료된 요청이 결과를 표시하지 않아야 한다.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    expect(await configurations()).toHaveLength(action === '재실행' ? 1 : 0);
-    if (action !== '재실행') await expect(chat.getByRole('dialog')).toHaveCount(0);
+    if (action === '닫고 재실행') {
+      await expect(chat.getByRole('list', { name: '내용을 가린 제비', exact: true }).getByRole('listitem')).toHaveCount(3);
+    } else {
+      await expect(chat.getByRole('dialog')).toHaveCount(0);
+    }
   });
 }

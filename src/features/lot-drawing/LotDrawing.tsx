@@ -1,4 +1,7 @@
 import type { DrawingState, DrawingFailure } from './useDrawingSession';
+import { PaperLots } from './PaperLots';
+import { FoldedPaper } from './FoldedPaper';
+import { useDrawingOverlay } from './useDrawingOverlay';
 
 const errorMessages: Record<DrawingFailure, string> = {
   'room-unavailable': '채팅방을 확인하지 못했어요. /제비뽑기로 다시 시도해 주세요.',
@@ -14,14 +17,6 @@ const errorMessages: Record<DrawingFailure, string> = {
   'generation-timeout': '제비뽑기 구성을 만드는 데 시간이 오래 걸려요. 잠시 후 다시 실행해 주세요.',
 };
 
-const progressMessages = {
-  'checking-room': '채팅방을 확인하고 있어요.',
-  'checking-key': 'API 키 등록 여부를 확인하고 있어요.',
-  'reading-conversation': '최근 대화를 확인하고 있어요.',
-  generating: '제비뽑기 구성을 만들고 있어요.',
-  ready: '제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.',
-};
-
 const keyMessages = {
   missing: 'Gemini API 키가 없어요. 설정에서 키를 저장한 뒤 /제비뽑기를 다시 실행해 주세요.',
   invalid: 'Gemini API 키가 유효하지 않아요. 설정에서 키를 바꾼 뒤 다시 실행해 주세요.',
@@ -31,35 +26,46 @@ const keyMessages = {
 type LotDrawingProps = { state: DrawingState; onClose: () => void; onOpenSettings: () => void };
 
 export function LotDrawing({ state, onClose, onOpenSettings }: LotDrawingProps) {
+  const dialog = useDrawingOverlay(state.status !== 'closed' && state.status !== 'error');
+
   if (state.status === 'closed') return null;
 
-  return (
-    <div className="pointer-events-auto fixed top-20 right-4 left-4 mx-auto max-w-[420px] rounded-16 bg-surface-raised p-4 text-content-primary elevation-command-menu">
-      {state.status === 'error' ? (
-        <p role="alert" className="text-body">{errorMessages[state.reason]}</p>
-      ) : (
-        <section role="dialog" aria-label="제비뽑기">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-heading">제비뽑기</h2>
-            <button type="button" aria-label="제비뽑기 닫기" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-pill text-content-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
+  if (state.status === 'error') {
+    return (
+      <p role="alert" className="pointer-events-auto fixed top-20 right-4 left-4 mx-auto max-w-[420px] rounded-16 bg-surface-raised p-4 text-body text-content-primary elevation-command-menu">
+        {errorMessages[state.reason]}
+      </p>
+    );
+  }
 
-          {state.status === 'needs-key' ? (
-            <>
-              <p role="status" className="mt-3 text-body text-content-secondary">{keyMessages[state.reason]}</p>
-              <button type="button" onClick={onOpenSettings} className="mt-4 min-h-10 rounded-8 bg-accent px-4 py-2 text-body font-medium hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-focus">API 키 설정</button>
-            </>
-          ) : (
-            <p role="status" className="mt-3 text-body text-content-secondary">
-              {progressMessages[state.status]}
-            </p>
-          )}
-        </section>
-      )}
-    </div>
+  return (
+    <dialog ref={dialog} aria-label="제비뽑기" tabIndex={-1}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      className="pointer-events-auto fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden overscroll-none border-0 bg-surface-page p-0 text-content-primary outline-none touch-none backdrop:bg-surface-page">
+      <div className="mx-auto flex h-full w-full max-w-[640px] flex-col p-4">
+        <div className="flex shrink-0 items-center justify-between gap-4">
+          <h2 className="text-heading">제비뽑기</h2>
+          <button type="button" aria-label="제비뽑기 닫기" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-pill text-content-secondary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        {state.status === 'ready' ? (
+          <PaperLots description={state.game.description} pile={state.pile} />
+        ) : state.status === 'needs-key' ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+            <p role="status" className="text-body leading-relaxed text-content-secondary">{keyMessages[state.reason]}</p>
+            <button type="button" onClick={onOpenSettings} className="mt-4 min-h-10 rounded-8 bg-accent px-4 py-2 text-body font-medium hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-focus">API 키 설정</button>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 pb-12">
+            <div className="grid size-44 place-items-center"><FoldedPaper folding /></div>
+            <p role="status" className="mt-4 text-body font-medium text-content-primary">제비뽑기를 만들고 있어요.</p>
+          </div>
+        )}
+      </div>
+    </dialog>
   );
 }
