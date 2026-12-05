@@ -33,9 +33,11 @@ export function useDrawingSession() {
   }, []);
 
   const fail = useCallback((reason: DrawingFailure) => {
-    close();
+    request.current?.abort();
+    request.current = null;
+
     setState({ status: 'error', reason });
-  }, [close]);
+  }, []);
 
   const start = useCallback(async () => {
     close();
@@ -155,6 +157,9 @@ export function useDrawingSession() {
   useEffect(() => {
     const rooms = connectRoom(roomId => {
       if (startedRoom.current && startedRoom.current !== roomId) close();
+      else if (roomId && !startedRoom.current && !request.current) {
+        setState(current => current.status === 'error' ? { status: 'closed' } : current);
+      }
     });
     connection.current = rooms;
 
@@ -172,16 +177,6 @@ export function useDrawingSession() {
       rooms.dispose();
     };
   }, [close]);
-
-  useEffect(() => {
-    if (state.status !== 'error') return;
-
-    const timeout = setTimeout(() => {
-      setState(current => current === state ? { status: 'closed' } : current);
-    }, 6000);
-
-    return () => clearTimeout(timeout);
-  }, [state]);
 
   return { state, start, close, openSettings };
 }

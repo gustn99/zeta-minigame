@@ -129,13 +129,17 @@ for (const [name, response, message] of [
   ['깨진 JSON', { status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{' }] }] }, '제비뽑기 구성을 확인하지 못했어요. 참가자와 뽑기 조건을 정한 뒤 다시 실행해 주세요.'],
   ['미완성 응답', { ...interactionResponse(), status: 'incomplete' }, '제비뽑기 구성을 확인하지 못했어요. 참가자와 뽑기 조건을 정한 뒤 다시 실행해 주세요.'],
 ]) {
-  test(`${name}이면 안내 후 종료하고 구성을 출력하지 않는다`, async ({ page }) => {
+  test(`${name}이면 제비 대신 오류와 채팅 복귀 버튼을 표시한다`, async ({ page }) => {
     await openChat(page);
     await page.context().route(apiUrl, route => route.fulfill({ json: response }));
     const chat = await startDrawing(page);
 
     await expect(chat.getByRole('alert')).toHaveText(message);
+    await expect(chat.getByRole('dialog')).toBeVisible();
+    await expect(chat.getByRole('list', { name: '내용을 가린 제비', exact: true })).toHaveCount(0);
+    await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
     await expect(chat.getByRole('dialog')).toHaveCount(0);
+    await expect(chat.getByRole('textbox', { name: '내용 입력하기' })).toBeFocused();
   });
 }
 
@@ -160,13 +164,15 @@ test('이용 한도에 도달하면 안내하고 사용자가 다시 실행할 �
 
   await expect(chat.getByRole('alert')).toHaveText('Gemini API 이용 한도에 도달했어요. 이용량과 결제 설정을 확인한 뒤 다시 시도해 주세요.');
 
+  await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
   await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse() }));
   await startDrawing(page);
   await expect(chat.getByRole('status')).toHaveText('청소 당번을 정해보세요.');
 });
 
-test('Gemini 서버가 일시적으로 응답하지 못하면 원인과 비밀 없는 진단 정보를 확인할 수 있다', async ({ page }) => {
+test('서버 오류는 자동으로 사라지지 않고 채팅으로 돌아가 다시 대화할 수 있다', async ({ page }) => {
   await openChat(page);
+  await page.clock.install();
   await page.context().route(apiUrl, route => route.fulfill({
     status: 503, json: { error: { code: 'service_unavailable', message: 'synthetic-response-not-for-logging' } },
   }));
@@ -175,14 +181,24 @@ test('Gemini 서버가 일시적으로 응답하지 못하면 원인과 비밀 �
   });
 
   const chat = await startDrawing(page);
-  await expect(chat.getByRole('alert')).toHaveText('Gemini 서버가 일시적으로 요청을 처리하지 못하고 있어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.');
-  await expect(chat.getByRole('dialog')).toHaveCount(0);
+  await expect(chat.getByRole('alert')).toHaveText('Gemini 서버가 일시적으로 요청을 처리하지 못하고 있어요. 잠시 후 다시 시도해 주세요.');
+  await expect(chat.getByRole('dialog')).toBeVisible();
+  await page.clock.fastForward(12000);
+  await expect(chat.getByRole('alert')).toBeVisible();
 
   const message = await warning;
   expect(await message.args()[1].jsonValue()).toEqual({ stage: 'api-response', httpStatus: 503 });
+
+  await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+  const input = chat.getByRole('textbox', { name: '내용 입력하기' });
+  await expect(input).toBeFocused();
+  await input.fill('계속 이야기하자');
+  await input.press('Enter');
+  await expect(chat.getByRole('region', { name: '대화 내용' }).getByText('계속 이야기하자', { exact: true })).toBeVisible();
 });
 
-test('생성이 제한 시간을 넘으면 안내 후 종료한다', async ({ page }) => {
+test('생성이 제한 시간을 넘으면 오류 화면에서 채팅으로 돌아갈 수 있다', async ({ page }) => {
   await openChat(page);
   await page.clock.install();
   let release;
@@ -199,6 +215,8 @@ test('생성이 제한 시간을 넘으면 안내 후 종료한다', async ({ pa
   await page.clock.fastForward(26000);
 
   await expect(chat.getByRole('alert')).toHaveText('제비뽑기 구성을 만드는 데 시간이 오래 걸려요. 잠시 후 다시 실행해 주세요.');
+  await expect(chat.getByRole('dialog')).toBeVisible();
+  await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
   release();
 });

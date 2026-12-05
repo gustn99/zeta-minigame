@@ -66,7 +66,7 @@ test('키가 없으면 설정으로 이동하고, 저장 후 명령어를 다시
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('status')).toHaveText('Gemini API 키가 없어요. 설정에서 키를 저장한 뒤 /제비뽑기를 다시 실행해 주세요.');
+  await expect(chat.getByRole('status')).toHaveText('Gemini API 키가 없어요. 설정에서 키를 저장한 뒤 다시 실행해 주세요.');
 
   const settingsOpened = page.context().waitForEvent('page');
   await chat.getByRole('button', { name: 'API 키 설정', exact: true }).click();
@@ -100,4 +100,7 @@ test('설정을 열지 못하면 직접 설정을 여는 경로를 안내한다'
   await chat.getByRole('button', { name: 'API 키 설정', exact: true }).click();
 
   await expect(chat.getByRole('alert')).toHaveText('키 설정을 확인하거나 열지 못했어요. 확장 관리 화면에서 이 확장의 세부정보 → 확장 프로그램 옵션을 열어 주세요.');
+  await expect(chat.getByRole('dialog')).toBeVisible();
+  await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
+  await expect(chat.getByRole('textbox', { name: '내용 입력하기' })).toBeFocused();
 });

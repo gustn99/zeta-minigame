@@ -128,7 +128,9 @@ test('채팅방을 확인하지 못하면 안내 후 종료하고, 다른 방에
   await input.fill('/제비뽑기');
   await input.press('Enter');
 
-  await expect(chat.getByRole('alert')).toHaveText('채팅방을 확인하지 못했어요. /제비뽑기로 다시 시도해 주세요.');
+  await expect(chat.getByRole('alert')).toHaveText('채팅방을 확인하지 못했어요. 다시 시도해 주세요.');
+  await expect(chat.getByRole('dialog')).toBeVisible();
+  await chat.getByRole('button', { name: '채팅으로 돌아가기', exact: true }).click();
   await expect(chat.getByRole('dialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: '다른 채팅방으로 이동' }).click();
