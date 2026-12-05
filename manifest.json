@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "제타 미니게임 — 명령어 미리보기",
+  "name": "제타 미니게임 — 제비뽑기",
   "version": "0.1.0",
-  "description": "제타 채팅 입력창에 /를 입력하면 미니게임 명령어 안내를 표시합니다.",
+  "description": "제타 채팅에서 캐릭터와 함께 종이 제비를 뽑고 결과를 대화로 이어갑니다.",
   "permissions": ["storage"],
   "host_permissions": ["https://generativelanguage.googleapis.com/*"],
   "background": { "service_worker": "background.js" },

@@ -36,14 +36,14 @@
 | --- | --- | --- |
 | `surface-page` | `gray-main` | 전체 화면 |
 | `surface-raised` | `gray-sub1` | 명령어 패널 |
-| `surface-hover` | `gray-sub2` | 후속 선택 항목 배경 |
+| `surface-hover` | `gray-sub2` | 선택 가능한 항목의 hover 배경 |
 | `content-primary` | `white` | 기본 글자 |
 | `content-secondary` | `gray-200` | 읽어야 하는 부가 정보 |
 | `content-muted` | `gray-400` | 짧은 도움말·보조 아이콘 |
 | `border-default` | `gray-800` | 구분이 필요한 경계 |
 | `accent` / `accent-hover` | `primary-400` / `primary-500` | 브랜드 배경과 상호작용 |
 | `accent-text` | `primary-200` | 선택·링크 등 의미가 있는 강조 텍스트 |
-| `focus` | `primary-300` | 후속 포커스 테두리 |
+| `focus` | `primary-300` | 키보드 포커스 테두리 |
 | `paper-surface` | `gray-100` | 내용과 무관하게 동일한 종이 면 |
 | `paper-fold` | `gray-300` | 종이 접힘 선과 접힌 모서리 |
 | `paper-back` | `gray-200` | 접힌 종이의 뒷면과 면 사이 명암 |
