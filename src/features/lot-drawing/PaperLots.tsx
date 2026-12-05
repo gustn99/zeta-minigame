@@ -80,7 +80,7 @@ export function PaperLots({ description, pile, selectedId, selectedContent, onSe
                 }}>
                   <button type="button" aria-label={selected ? '선택한 제비' : '접힌 제비'} aria-pressed={selected}
                     disabled={!arrived || selectedId !== null} onClick={event => { if (event.detail === 0) choose(paper.id); }} className="paper-choice">
-                    <FoldedPaper content={selected ? selectedContent : undefined} />
+                    <FoldedPaper content={selected ? selectedContent : undefined} unfolded={selected && opened} />
                   </button>
                 </div>
               </li>
