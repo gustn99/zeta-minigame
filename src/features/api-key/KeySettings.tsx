@@ -42,7 +42,7 @@ export function KeySettings() {
 
         <section aria-labelledby="data-heading" className="mt-6 space-y-3 text-body leading-relaxed text-content-secondary">
           <h2 id="data-heading" className="text-heading text-content-primary">대화와 API 이용 안내</h2>
-          <p>제비뽑기를 자동 구성할 때 최근 말풍선 최대 20개와 해당 구간의 나레이션을 Google의 Gemini API로 전송합니다. 현재 버전은 키 설정과 대화 확인까지만 제공하며, 아직 외부 API로 대화를 보내지 않습니다.</p>
+          <p>제비뽑기를 자동 구성할 때 최근 말풍선 최대 20개와 해당 구간의 나레이션을 Google의 Gemini API로 전송합니다. 현재 버전은 생성한 구성을 콘솔에 출력하며, 제비를 뽑는 화면은 아직 제공하지 않습니다.</p>
           <p>브라우저에 저장한 키는 완전한 비밀로 보호되지 않습니다. 공유 기기에서는 사용 후 키를 삭제하고, 노출이 의심되면 Google AI Studio에서 키를 폐기해 주세요.</p>
           <p>확장 자체의 별도 과금은 없습니다. 키 발급과 API 호출의 무료 이용 여부는 다르며, 모델·이용량·계정 조건에 따라 API 비용이 발생할 수 있습니다.</p>
           <a href="https://aistudio.google.com/docs/billing" target="_blank" rel="noreferrer" className="inline-block text-accent-text underline focus-visible:outline-2 focus-visible:outline-focus">Google의 API 결제·이용 조건 확인</a>

@@ -3,13 +3,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { connectRoom } from '../../integrations/zeta/roomMessaging';
 import { isKeyConfigured, openKeySettings } from '../api-key/connection';
 
-import type { ConversationContext } from './context/conversation';
 import { readLatestConversation } from './context/readLatestConversation';
+import type { DrawingConfiguration, GenerationFailure } from './generation/configuration';
+import { requestConfiguration } from './generation/requestConfiguration';
 
-export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty' | 'settings-unavailable';
+export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
+  | 'settings-unavailable' | Exclude<GenerationFailure, 'key-missing' | 'key-invalid' | 'api-forbidden'>;
 
 export type DrawingState =
-  | { status: 'closed' | 'checking-room' | 'checking-key' | 'needs-key' | 'reading-conversation' | 'ready' }
+  | { status: 'closed' | 'checking-room' | 'checking-key' | 'reading-conversation' | 'generating' }
+  | { status: 'needs-key'; reason: 'missing' | 'invalid' | 'forbidden' }
+  | { status: 'ready'; game: DrawingConfiguration }
   | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
@@ -17,13 +21,11 @@ export function useDrawingSession() {
   const request = useRef<AbortController | null>(null);
   const startedRoom = useRef<string | null>(null);
   const connection = useRef<ReturnType<typeof connectRoom> | null>(null);
-  const context = useRef<ConversationContext | null>(null);
 
   const close = useCallback(() => {
     request.current?.abort();
     request.current = null;
     startedRoom.current = null;
-    context.current = null;
 
     setState({ status: 'closed' });
   }, []);
@@ -59,7 +61,7 @@ export function useDrawingSession() {
       if (attempt.signal.aborted) return;
 
       if (!configured) {
-        setState({ status: 'needs-key' });
+        setState({ status: 'needs-key', reason: 'missing' });
         return;
       }
 
@@ -76,6 +78,7 @@ export function useDrawingSession() {
         return;
       }
 
+      failure = 'room-unavailable';
       const currentRoom = await rooms.getCurrentRoom(attempt.signal);
       if (attempt.signal.aborted) return;
 
@@ -89,8 +92,36 @@ export function useDrawingSession() {
         return;
       }
 
-      context.current = result.context;
-      setState({ status: 'ready' });
+      failure = 'api-unavailable';
+      setState({ status: 'generating' });
+
+      const generated = await requestConfiguration(result.context.text, attempt.signal);
+      if (attempt.signal.aborted) return;
+
+      if (!generated.ok) {
+        if (generated.reason === 'key-missing') setState({ status: 'needs-key', reason: 'missing' });
+        else if (generated.reason === 'key-invalid') setState({ status: 'needs-key', reason: 'invalid' });
+        else if (generated.reason === 'api-forbidden') setState({ status: 'needs-key', reason: 'forbidden' });
+        else fail(generated.reason);
+        return;
+      }
+
+      failure = 'room-unavailable';
+      const completedRoom = await rooms.getCurrentRoom(attempt.signal);
+      if (attempt.signal.aborted) return;
+
+      if (!completedRoom) {
+        fail('room-unavailable');
+        return;
+      }
+
+      if (completedRoom !== roomId) {
+        close();
+        return;
+      }
+
+      console.info('[제타 제비뽑기] 자동 구성', generated.game);
+      setState({ status: 'ready', game: generated.game });
     } catch {
       if (attempt.signal.aborted) return;
 
@@ -124,7 +155,6 @@ export function useDrawingSession() {
       request.current = null;
       startedRoom.current = null;
       connection.current = null;
-      context.current = null;
 
       rooms.dispose();
     };

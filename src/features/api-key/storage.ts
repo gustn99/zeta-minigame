@@ -6,10 +6,15 @@ export async function restrictKeyAccess() {
 }
 
 export async function hasApiKey() {
+  return (await readApiKey()) !== null;
+}
+
+// 백그라운드의 Gemini 호출에만 전달하며 content script에는 반환하지 않는다.
+export async function readApiKey(): Promise<string | null> {
   await restrictKeyAccess();
 
   const values = await chrome.storage.local.get(keyName);
-  return typeof values[keyName] === 'string' && values[keyName].trim().length > 0;
+  return typeof values[keyName] === 'string' && values[keyName].trim() ? values[keyName].trim() : null;
 }
 
 export async function saveApiKey(value: string) {
