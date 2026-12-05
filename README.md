@@ -18,6 +18,8 @@
 
 모델은 `gemini-4-hydrogen`, thinking은 `low`입니다. JSON Schema 응답을 받은 뒤 사용자 1명 식별, 참가자·제비 ID 중복, 인원 대비 제비 수, 추출된 확정 참가자·제비 수·당첨 수와의 일치, 조건 충돌 여부를 확인합니다. 맥락 없음·구성 오류·API 오류·시간 초과는 안내 후 종료하며 자동 재호출하지 않습니다.
 
+연결 실패 시 콘솔의 `[제타 제비뽑기] 생성 실패`에는 실패 단계(`stage`)와 HTTP 오류 상태(`httpStatus`)만 기록합니다. `api-response`는 API에서 오류 응답을 받은 경우, `network`는 HTTP 응답을 받지 못한 경우, `extension-connection`은 확장 내부 연결 실패입니다. 503은 [Google API 오류 안내](https://aistudio.google.com/docs/api-errors)에 따라 서버의 일시적 과부하·장애로 구분해 잠시 후 재실행하도록 안내합니다. 키·대화·오류 응답 원문은 출력하지 않습니다.
+
 ## 빌드와 실행
 
 Node.js 22 이상에서 실행합니다.

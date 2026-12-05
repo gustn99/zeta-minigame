@@ -224,3 +224,9 @@ Google의 [구조화 출력](https://aistudio.google.com/docs/structured-output)
 [Chrome 서비스 워커 수명](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)의 30초 fetch 응답 제한을 고려해 백그라운드 생성 제한 시간을 25초, 채팅 연결 응답 제한 시간을 30초로 정했다. 맥락 없음·구성 오류·키 거부·권한 없음·이용 한도·연결 실패·시간 초과를 구분하며 자동 재호출하지 않는다. 키 관련 실패에는 기존 설정 경로를 제공한다.
 
 manifest에는 Google API 호스트 권한만 추가했다. 환경 파일과 실제 키는 읽지 않으며 실제 API 검증은 사용자가 실행한다. 중요한 도메인 규칙의 단위테스트 14개를 수행했고 타입 검사·빌드·문법 검사로 코드 검증을 수행한다. 합성 API 응답을 사용하는 브라우저 시나리오는 작성만 하며 실행하지 않는다.
+
+## Gemini 연결 실패 진단
+
+사용자가 생성 안내 직후 연결 실패를 보고했다. 기존 코드는 HTTP 400·404·5xx와 네트워크·저장소·확장 연결 실패를 `api-unavailable`로 합쳐 원인을 구분할 수 없었다. 응답은 같은 오류 안내를 유지하되 콘솔에 정해진 단계와 HTTP 상태 숫자만 전달하도록 보강했다. 키·대화·오류 메시지 원문은 기록하지 않는다.
+
+사용자가 다시 실행한 로그는 `{ stage: 'api-response', httpStatus: 503 }`이었다. [Google 공식 오류 문서](https://aistudio.google.com/docs/api-errors)의 503 설명에 따라 서버의 일시적 과부하·장애 안내를 분리했다. 실제 API 호출과 로그 확인은 사용자가 수행했으며 에이전트는 환경 파일·키·브라우저에 접근하지 않았다. 모델 교체나 자동 재시도는 추가하지 않았다.

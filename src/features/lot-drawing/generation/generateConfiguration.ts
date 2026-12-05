@@ -9,37 +9,46 @@ export async function generateConfiguration(conversation: string, signal: AbortS
   try {
     key = await readApiKey();
   } catch {
-    return { ok: false, reason: 'api-unavailable' };
+    return { ok: false, reason: 'api-unavailable', diagnostic: { stage: 'key-storage' } };
   }
 
   if (!key) return { ok: false, reason: 'key-missing' };
   signal.throwIfAborted();
 
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' },
-    body: JSON.stringify({
-      model: 'gemini-4-hydrogen',
-      system_instruction: systemInstruction,
-      input: conversation,
-      store: false,
-      generation_config: { thinking_level: 'low' },
-      response_format: { type: 'text', mime_type: 'application/json', schema: responseSchema },
-    }),
-  });
+  let response: Response;
+
+  try {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' },
+      body: JSON.stringify({
+        model: 'gemini-4-hydrogen',
+        system_instruction: systemInstruction,
+        input: conversation,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        response_format: { type: 'text', mime_type: 'application/json', schema: responseSchema },
+      }),
+    });
+  } catch {
+    signal.throwIfAborted();
+    return { ok: false, reason: 'api-unavailable', diagnostic: { stage: 'network' } };
+  }
 
   if (!response.ok) {
+    const diagnostic = { stage: 'api-response' as const, httpStatus: response.status };
     // 오류 원문이나 요청 헤더를 로그·채팅 메시지로 전달하지 않는다.
-    if (response.status === 401) return { ok: false, reason: 'key-invalid' };
-    if (response.status === 403) return { ok: false, reason: 'api-forbidden' };
-    if (response.status === 429) return { ok: false, reason: 'api-limited' };
+    if (response.status === 401) return { ok: false, reason: 'key-invalid', diagnostic };
+    if (response.status === 403) return { ok: false, reason: 'api-forbidden', diagnostic };
+    if (response.status === 429) return { ok: false, reason: 'api-limited', diagnostic };
+    if (response.status === 503) return { ok: false, reason: 'api-overloaded', diagnostic };
 
     if (response.status === 400) {
       const error: unknown = await response.json().catch(() => null);
-      if (isInvalidKey(error)) return { ok: false, reason: 'key-invalid' };
+      if (isInvalidKey(error)) return { ok: false, reason: 'key-invalid', diagnostic };
     }
 
-    return { ok: false, reason: 'api-unavailable' };
+    return { ok: false, reason: 'api-unavailable', diagnostic };
   }
 
   try {

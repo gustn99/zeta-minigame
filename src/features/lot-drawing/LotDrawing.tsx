@@ -9,6 +9,7 @@ const errorMessages: Record<DrawingFailure, string> = {
   'no-context': '최근 대화에서 제비뽑기 상황을 찾지 못했어요. 뽑기 조건을 대화로 정한 뒤 다시 실행해 주세요.',
   'invalid-configuration': '제비뽑기 구성을 확인하지 못했어요. 참가자와 뽑기 조건을 정한 뒤 다시 실행해 주세요.',
   'api-limited': 'Gemini API 이용 한도에 도달했어요. 이용량과 결제 설정을 확인한 뒤 다시 시도해 주세요.',
+  'api-overloaded': 'Gemini 서버가 일시적으로 요청을 처리하지 못하고 있어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.',
   'api-unavailable': 'Gemini에 연결하지 못했어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.',
   'generation-timeout': '제비뽑기 구성을 만드는 데 시간이 오래 걸려요. 잠시 후 다시 실행해 주세요.',
 };

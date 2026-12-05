@@ -79,6 +79,23 @@ test('이용 한도에 도달하면 안내하고 사용자가 다시 실행할 �
   await expect(chat.getByRole('status')).toHaveText('제비뽑기 구성을 만들었어요. 결과는 콘솔에서 확인해 주세요.');
 });
 
+test('Gemini 서버가 일시적으로 응답하지 못하면 원인과 비밀 없는 진단 정보를 확인할 수 있다', async ({ page }) => {
+  await openChat(page);
+  await page.context().route(apiUrl, route => route.fulfill({
+    status: 503, json: { error: { code: 'service_unavailable', message: 'synthetic-response-not-for-logging' } },
+  }));
+  const warning = page.waitForEvent('console', {
+    predicate: message => message.type() === 'warning' && message.text().startsWith('[제타 제비뽑기] 생성 실패'),
+  });
+
+  const chat = await startDrawing(page);
+  await expect(chat.getByRole('alert')).toHaveText('Gemini 서버가 일시적으로 요청을 처리하지 못하고 있어요. 잠시 후 /제비뽑기로 다시 시도해 주세요.');
+  await expect(chat.getByRole('dialog')).toHaveCount(0);
+
+  const message = await warning;
+  expect(await message.args()[1].jsonValue()).toEqual({ stage: 'api-response', httpStatus: 503 });
+});
+
 test('생성이 제한 시간을 넘으면 안내 후 종료한다', async ({ page }) => {
   await openChat(page);
   await page.clock.install();

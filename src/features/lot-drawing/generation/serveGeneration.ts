@@ -52,7 +52,7 @@ export function serveGeneration(port: chrome.runtime.Port) {
       const result = await generateConfiguration(value.conversation, request.signal);
       respond(result);
     } catch {
-      respond({ ok: false, reason: 'api-unavailable' });
+      respond({ ok: false, reason: 'api-unavailable', diagnostic: { stage: 'background' } });
     } finally {
       clearTimeout(timeout);
     }

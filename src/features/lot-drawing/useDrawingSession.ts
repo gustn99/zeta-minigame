@@ -99,6 +99,8 @@ export function useDrawingSession() {
       if (attempt.signal.aborted) return;
 
       if (!generated.ok) {
+        if (generated.diagnostic) console.warn('[제타 제비뽑기] 생성 실패', generated.diagnostic);
+
         if (generated.reason === 'key-missing') setState({ status: 'needs-key', reason: 'missing' });
         else if (generated.reason === 'key-invalid') setState({ status: 'needs-key', reason: 'invalid' });
         else if (generated.reason === 'api-forbidden') setState({ status: 'needs-key', reason: 'forbidden' });

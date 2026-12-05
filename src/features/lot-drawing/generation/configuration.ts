@@ -16,11 +16,16 @@ export type DrawingConfiguration = {
 };
 
 export type GenerationFailure = 'no-context' | 'invalid-configuration' | 'key-missing' | 'key-invalid'
-  | 'api-forbidden' | 'api-limited' | 'api-unavailable' | 'generation-timeout';
+  | 'api-forbidden' | 'api-limited' | 'api-overloaded' | 'api-unavailable' | 'generation-timeout';
+
+export type GenerationDiagnostic = {
+  stage: 'key-storage' | 'extension-connection' | 'network' | 'api-response' | 'background';
+  httpStatus?: number;
+};
 
 export type GenerationResult =
   | { ok: true; game: DrawingConfiguration }
-  | { ok: false; reason: GenerationFailure };
+  | { ok: false; reason: GenerationFailure; diagnostic?: GenerationDiagnostic };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
