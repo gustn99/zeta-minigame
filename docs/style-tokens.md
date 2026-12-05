@@ -1,6 +1,6 @@
 # 제타 스타일 토큰
 
-2026-12-04 크롬에서 [제타 홈](https://zeta-ai.io/ko), 채팅 프레임(`frame.pingpong.ai`), 채팅 메뉴를 탐색했다. 렌더링된 요소의 computed style과 접근 가능한 CSS 규칙을 확인했다. 아래 값은 확인한 다크 화면의 스냅샷이며 제타의 공식 디자인 시스템 전체를 의미하지 않는다. 라이트 테마와 게임용 종이 색상은 아직 정의하지 않았다.
+2026-12-04 크롬에서 [제타 홈](https://zeta-ai.io/ko), 채팅 프레임(`frame.pingpong.ai`), 채팅 메뉴를 탐색했다. 렌더링된 요소의 computed style과 접근 가능한 CSS 규칙을 확인했다. 아래 값은 확인한 다크 화면의 스냅샷이며 제타의 공식 디자인 시스템 전체를 의미하지 않는다. 라이트 테마는 아직 정의하지 않았다. 게임용 종이 표현은 2026-12-05 기존 중성색을 조합해 확장 규칙으로 추가했다.
 
 토큰 원본은 `src/styles/tokens.css`다. [Tailwind CSS의 @theme](https://tailwindcss.com/docs/theme)로 색상·글꼴·간격·모서리·타이포그래피를 정의하고, `src/styles/extension.css`에서 불러온다. 요소의 목적에 따른 사용 규칙은 [디자인시스템 가이드](design-system.md)를 따른다.
 
@@ -44,6 +44,13 @@
 | `accent` / `accent-hover` | `primary-400` / `primary-500` | 브랜드 배경과 상호작용 |
 | `accent-text` | `primary-200` | 선택·링크 등 의미가 있는 강조 텍스트 |
 | `focus` | `primary-300` | 후속 포커스 테두리 |
+| `paper-surface` | `gray-100` | 내용과 무관하게 동일한 종이 면 |
+| `paper-fold` | `gray-300` | 종이 접힘 선과 접힌 모서리 |
+| `paper-back` | `gray-200` | 접힌 종이의 뒷면과 면 사이 명암 |
+
+종이 별칭은 제타의 종이 UI를 측정한 값이 아니라 사용자 프로토타입을 참고해 확장에서 정한 표현이다. 접힌 크기는 64×84px, perspective는 520px, 면 높이 차이는 1px·3px다. 정면은 `paper-surface`에서 `paper-back`, 뒷면은 `paper-back`에서 `paper-fold`로 명암을 연결한다. `shadow-paper-layer`는 면 경계(`inset 0 0 0 1px #0000001f`), `shadow-paper-lift`는 떠 있는 종이 그림자(`0 12px 18px #00000066`)다. 당첨·벌칙·제비 내용에 따라 표현을 바꾸지 않는다.
+
+접기 로딩은 2.4초 반복으로 가로 접힘 후 세로 접힘을 진행한다. 접는 동안 종이 묶음의 중심을 보정한다. 이 시간과 변형은 확장용 값이며 생성 완료를 기다리게 하는 인위적 지연이 아니다. 실제 준비가 끝나면 애니메이션과 무관하게 종이를 표시한다.
 
 `bg-surface-raised`, `text-content-secondary`, `text-content-muted`처럼 사용한다. 명령어 안내에는 보라색을 쓰지 않는다. 초기 목록에 있던 보라색 아이콘 배경과 기능명 강조는 제거했다.
 

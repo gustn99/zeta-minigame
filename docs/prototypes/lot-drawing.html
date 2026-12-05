@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제비뽑기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;overflow:hidden;color:#e9e7df;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 48%,#1a1a1d 0,#000 68%)}
+#pile{position:absolute;inset:0}
+
+/* 종이 한 장은 평면으로 합성(z-index로만 순서 결정) → 다른 종이를 뚫지 않음. 3D는 종이 안(.fold)에서만. */
+.paper{--px:0px;--py:0px;--rx:0deg;--ry:0deg;--r:0deg;--s:var(--s0);
+  --bang:calc(-180deg + var(--ob));--lang:-180deg;--tang:-180deg;
+  position:absolute;left:0;top:0;width:var(--w);height:var(--h);margin:calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  z-index:var(--zi);perspective:520px;
+  transform:translate(calc(var(--x) + var(--px)),calc(var(--y) + var(--py))) rotate(var(--r)) scale(var(--s));
+  filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 2px 4px rgba(0,0,0,.55));
+  transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .4s,z-index 0s .3s}
+.fold{position:absolute;left:0;top:0;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform .2s,margin-left .4s cubic-bezier(.3,.7,.3,1),translate .4s cubic-bezier(.3,.7,.3,1)}
+.paper.hover{--s:calc(var(--s0) * 1.1);--bang:calc(-180deg + max(var(--ob) + 12deg,28deg));z-index:50;
+  filter:drop-shadow(0 0 12px rgba(255,255,255,.6)) drop-shadow(0 12px 16px rgba(0,0,0,.7));
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .22s,z-index 0s}
+.paper.grab{--s:calc(var(--s0) * 1.18);--bang:calc(-180deg + max(var(--ob) + 22deg,50deg));z-index:60;
+  filter:drop-shadow(0 0 18px rgba(255,255,255,.75)) drop-shadow(0 22px 26px rgba(0,0,0,.75));
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s,z-index 0s}
+.paper.open{--bang:0deg;--lang:0deg;--tang:0deg;z-index:100;
+  filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 20px 30px rgba(0,0,0,.75));
+  transition:transform .9s cubic-bezier(.2,.8,.2,1),filter .6s,z-index 0s}
+.paper.open.win{filter:drop-shadow(0 0 26px rgba(255,196,64,.7)) drop-shadow(0 20px 30px rgba(0,0,0,.75));
+  transition:transform .9s cubic-bezier(.2,.8,.2,1),filter 1s 2.3s,z-index 0s}
+
+/* 가로 1번 + 세로 1번 접기: 2×2 종이
+   BL(고정) ← TL(위쪽을 아래로 접음), BR(오른쪽을 왼쪽으로 접음) ← TR(BR 위쪽을 접음)
+   접힌 순서(아래→위): BL, TL, TR, BR */
+.p{position:absolute;width:100%;height:100%;transform-style:preserve-3d}
+.bl{left:0;top:0}
+.tl{left:0;top:-100%;transform-origin:50% 100%;translate:1px 1.5px;transform:translateZ(1px) rotateX(var(--lang))}
+.br{left:100%;top:0;transform-origin:0 50%;translate:0 -1.5px;transform:translateZ(3px) rotateY(var(--bang))}
+.tr{left:0;top:-100%;transform-origin:50% 100%;translate:-1px -1px;transform:translateZ(1px) rotateX(var(--tang))}
+.tl,.tr,.br{transition:transform .4s cubic-bezier(.3,.7,.3,1),translate .4s}
+/* 펼치기: 세로 접힘(BR) 먼저 → 가로 접힘(TL, TR) */
+/* 가운데로 이동한 뒤 펼침. 펼쳐지는 방향(오른쪽 → 위쪽)에 맞춰 .fold가 같은 타이밍으로 따라 이동해 전체가 가운데에 유지됨 */
+.paper.open .br{translate:0 0;transition:transform 1.2s cubic-bezier(.2,.9,.3,1.08) .75s,translate .5s .7s}
+.paper.open .tl,.paper.open .tr{translate:0 0;transition:transform 1.1s cubic-bezier(.2,.9,.3,1.08) 1.35s,translate .5s 1.3s}
+.paper.open .fold{margin-left:calc(var(--w) * -.5);translate:0 calc(var(--h) * .5);
+  transition:transform .2s,margin-left 1.2s cubic-bezier(.2,.9,.3,1.08) .75s,translate 1.1s cubic-bezier(.2,.9,.3,1.08) 1.35s}
+.paper.closing .br{transition:transform .5s cubic-bezier(.3,.7,.3,1) .5s,translate .4s}
+.paper.closing .fold{transition:transform .2s,margin-left .5s cubic-bezier(.3,.7,.3,1) .5s,translate .4s cubic-bezier(.3,.7,.3,1)}
+
+.f,.k,.t{display:block}
+@property --c2{syntax:'<color>';inherits:false;initial-value:#ebeae3}
+.f,.k{position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 0 0 0 #fcfcf8;
+  transition:--c2 .8s 1.9s,box-shadow .8s 1.9s}
+.f{--c2:#ebeae3;background:linear-gradient(135deg,#fcfcf8,var(--c2))}
+/* 다 펼쳐지면 테두리와 음영을 지워 한 장의 종이처럼 보이게 함(칸 사이 이음새는 0.6px 겹쳐서 가림) */
+.paper.open .f,.paper.open .k{--c2:#fcfcf8;box-shadow:inset 0 0 0 1px rgba(0,0,0,0),0 0 0 .6px #fcfcf8}
+.k{transform:rotateY(180deg);background:linear-gradient(135deg,#f5f4ee,#dcdad2)}
+.f::after,.k::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0);transition:opacity .5s ease;pointer-events:none}
+.has-open .paper:not(.open) .p{--dim:.6}
+.has-target .paper:not(.hover):not(.grab) .p{--dim:.22}
+.has-target .paper:not(.hover):not(.grab){--s:calc(var(--s0) * .96)}
+
+/* 종이 전체(2×2)의 중앙에 놓인 글자를 네 칸이 각자 자기 몫만큼 보여줌 */
+.t{position:absolute;width:200%;height:200%;display:grid;place-items:center;
+  font-family:"Nanum Pen Script","Apple SD Gothic Neo",cursive;font-size:calc(var(--w) * .78);line-height:1;color:#303036;white-space:nowrap}
+.win .t{color:#d21f2b}
+.tl>.f>.t{left:0;top:0}
+.tr>.f>.t{left:-100%;top:0}
+.bl>.f>.t{left:0;top:-100%}
+.br>.f>.t{left:-100%;top:-100%}
+
+.res{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(env(safe-area-inset-bottom,0px) + 28px);
+  display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .5s,transform .5s;z-index:200}
+.res.show{opacity:1;pointer-events:auto;transform:none}
+#again{font:inherit;font-size:15px;color:#e9e7df;background:transparent;border:1px solid #55544f;border-radius:999px;padding:10px 22px;cursor:pointer}
+#again:hover{background:#1f1f22}
+#again:focus-visible{outline:2px solid #e9e7df;outline-offset:3px}
+.cf{position:fixed;left:50%;top:46%;width:8px;height:13px;pointer-events:none;z-index:300;animation:cf 1.7s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+@media (prefers-reduced-motion:reduce){.paper,.tl,.tr,.br{transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="pile"></div></div>
+<footer class="res" id="res"><button id="again" type="button">다시 섞기</button></footer>
+
+<script>
+const N=12, WINS=2;
+const stage=document.getElementById('stage'), pile=document.getElementById('pile');
+const res=document.getElementById('res');
+let papers=[], W,H,w,h,cx,cy, opened=null, pressed=false, target=null, busy=false, loc={x:0,y:0}, pushKey='';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+const face=(c,kids='')=>`<div class="p ${c}"><span class="f"><span class="t"></span></span><span class="k"></span>${kids}</div>`;
+for(let i=0;i<N;i++){
+  const el=document.createElement('div');
+  el.className='paper';
+  el.innerHTML='<div class="fold">'+face('bl',face('tl')+face('br',face('tr')))+'</div>';
+  pile.appendChild(el); papers.push({el,px:0,py:0});
+}
+
+function size(){
+  W=stage.clientWidth; H=stage.clientHeight;
+  w=clamp(Math.min(W,H)*.17,40,84); h=w*1.3;
+  stage.style.setProperty('--w',w+'px'); stage.style.setProperty('--h',h+'px');
+  cx=W/2; cy=H*.46;
+}
+function applyPaper(p){
+  const s=p.el.style;
+  s.setProperty('--x',p.x+'px'); s.setProperty('--y',p.y+'px'); s.setProperty('--r',p.r+'deg');
+  s.setProperty('--s0',p.s0); s.setProperty('--zi',p.z0); s.setProperty('--px','0px'); s.setProperty('--py','0px');
+  s.setProperty('--ob',p.ob+'deg');
+}
+function layout(){
+  size();
+  const rx=Math.min(W*.4,w*3.6), ry=Math.min(H*.32,h*2.6);
+  const wins=new Set(); while(wins.size<WINS) wins.add(Math.floor(Math.random()*N));
+  const order=[...Array(N).keys()].sort(()=>Math.random()-.5);
+  papers.forEach((p,k)=>{
+    const a=rnd(0,Math.PI*2), d=Math.sqrt(Math.random());
+    p.x=cx+Math.cos(a)*d*rx; p.y=cy+Math.sin(a)*d*ry; p.r=rnd(0,360); p.s0=rnd(.92,1.08);
+    p.z0=order[k]; p.win=wins.has(k); p.px=0; p.py=0;
+    p.ob=Math.random()<.3?rnd(22,40):rnd(0,16);
+  });
+  for(let it=0;it<80;it++){
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+      const A=papers[i],B=papers[j]; let dx=B.x-A.x, dy=B.y-A.y, d=Math.hypot(dx,dy);
+      if(d<.01){dx=rnd(-1,1);dy=rnd(-1,1);d=Math.hypot(dx,dy)}
+      const min=w*.95;
+      if(d<min){const m=(min-d)/2/d; A.x-=dx*m; A.y-=dy*m; B.x+=dx*m; B.y+=dy*m}
+    }
+    papers.forEach(p=>{const nx=(p.x-cx)/rx, ny=(p.y-cy)/ry, m=Math.hypot(nx,ny);
+      if(m>1){p.x=cx+nx/m*rx; p.y=cy+ny/m*ry}});
+  }
+  papers.forEach(p=>{
+    applyPaper(p);
+    p.el.classList.toggle('win',p.win);
+    p.el.querySelectorAll('.t').forEach(t=>t.textContent=p.win?'당첨':'꽝');
+  });
+}
+
+/* 각 종이의 회전 좌표계에서 2D 판정 (날개가 들려도 안정적) */
+function pick(px,py){
+  const r=stage.getBoundingClientRect(), mx=px-r.left, my=py-r.top; let best=null;
+  const hit=p=>{const dx=mx-p.x-p.px, dy=my-p.y-p.py, a=p.r*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+    const lx=dx*c+dy*s, ly=-dx*s+dy*c;
+    return Math.abs(lx)<=w*p.s0*.55 && Math.abs(ly)<=h*p.s0*.55 ? {x:lx,y:ly} : null};
+  if(target){const l=hit(target); if(l){loc=l; return target}} /* 잡은 종이는 영역을 벗어날 때까지 유지 */
+  for(const p of papers){const l=hit(p); if(l&&(!best||p.z0>best.z0)){best=p; loc=l}}
+  return best;
+}
+/* 대상 종이 주변의 종이들을 바깥으로 살짝 밀어냄 */
+function push(t){
+  papers.forEach(p=>{
+    let ox=0, oy=0;
+    if(t&&p!==t){
+      const dx=p.x-t.x, dy=p.y-t.y, d=Math.hypot(dx,dy)||1, k=Math.max(0,1-d/(w*2.6)), amt=w*(pressed?.55:.4)*k;
+      ox=dx/d*amt; oy=dy/d*amt;
+    }
+    p.px=ox; p.py=oy; p.el.style.setProperty('--px',ox+'px'); p.el.style.setProperty('--py',oy+'px');
+  });
+}
+function clearT(){
+  if(!target)return;
+  const e=target.el; e.classList.remove('hover','grab');
+  e.style.removeProperty('--rx'); e.style.removeProperty('--ry'); target=null;
+  pushKey=''; stage.classList.remove('has-target'); push(null);
+}
+function track(e){
+  const p=pick(e.clientX,e.clientY);
+  if(p!==target){clearT(); target=p}
+  if(!target)return;
+  const el=target.el;
+  el.classList.toggle('grab',pressed); el.classList.toggle('hover',!pressed);
+  stage.classList.add('has-target');
+  const key=papers.indexOf(target)+':'+pressed; if(key!==pushKey){pushKey=key; push(target)}
+  if(pressed){
+    el.style.setProperty('--ry',clamp(loc.x/(w/2),-1,1)*14+'deg');
+    el.style.setProperty('--rx',-clamp(loc.y/(h/2),-1,1)*14+'deg');
+  }
+}
+stage.addEventListener('pointerdown',e=>{if(opened||busy)return; pressed=true; stage.setPointerCapture(e.pointerId); track(e)});
+stage.addEventListener('pointermove',e=>{if(opened||busy)return; track(e)});
+stage.addEventListener('pointerup',()=>{
+  if(opened||busy||!pressed)return; pressed=false;
+  if(target) open(target); else clearT();
+});
+stage.addEventListener('pointercancel',()=>{pressed=false; clearT()});
+stage.addEventListener('pointerleave',()=>{if(!pressed)clearT()});
+
+function open(p){
+  const el=p.el; clearT(); opened=p;
+  stage.classList.add('has-open'); el.classList.add('open');
+  /* 접힌 채로 화면 중앙으로 이동 → 펼치는 방향에 맞춰 .fold가 따라 이동해 가운데 유지 */
+  const eff=Math.min(W*.9/(2*w), H*.56/(2*h), 3.2);
+  el.style.setProperty('--x',cx+'px'); el.style.setProperty('--y',cy+'px');
+  el.style.setProperty('--r',(p.r>180?360:0)+'deg'); el.style.setProperty('--s',eff);
+  navigator.vibrate&&navigator.vibrate(15);
+  setTimeout(()=>res.classList.add('show'),2700);
+  if(p.win) setTimeout(confetti,2400);
+}
+function confetti(){
+  const cols=['#ffc440','#ff5a5f','#5ad1ff','#9be564','#f5f5f0'];
+  for(let i=0;i<30;i++){
+    const c=document.createElement('i'); c.className='cf';
+    const a=rnd(0,Math.PI*2), d=rnd(120,340);
+    c.style.cssText=`background:${cols[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d+160}px;--rot:${rnd(-540,540)}deg`;
+    document.body.appendChild(c); setTimeout(()=>c.remove(),1800);
+  }
+}
+document.getElementById('again').addEventListener('click',()=>{
+  if(!opened||busy)return; busy=true; res.classList.remove('show');
+  const p=opened; p.el.classList.remove('open'); p.el.classList.add('closing'); p.el.style.removeProperty('--s'); applyPaper(p);
+  stage.classList.remove('has-open');
+  setTimeout(()=>{p.el.classList.remove('closing'); layout(); opened=null; busy=false},1150);
+});
+addEventListener('resize',()=>{if(!opened&&!busy)layout()});
+layout();
+</script>
+</body>
+</html>
