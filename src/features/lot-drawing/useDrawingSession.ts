@@ -8,6 +8,7 @@ import { readLatestConversation } from './context/readLatestConversation';
 import type { DrawingConfiguration, GenerationFailure } from './generation/configuration';
 import { getConfigurationSource } from './generation/configurationSource';
 import { createPaperPile, type PaperPlacement } from './createPaperPile';
+import { assignLots, type DrawingResult } from './assignLots';
 
 export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversation-unavailable' | 'conversation-empty'
   | 'settings-unavailable' | Exclude<GenerationFailure, 'key-missing' | 'key-invalid' | 'api-forbidden'>;
@@ -15,7 +16,7 @@ export type DrawingFailure = 'room-unavailable' | 'latest-timeout' | 'conversati
 export type DrawingState =
   | { status: 'closed' | 'checking-room' | 'checking-key' | 'reading-conversation' | 'generating' }
   | { status: 'needs-key'; reason: 'missing' | 'invalid' | 'forbidden' }
-  | { status: 'ready'; game: DrawingConfiguration; pile: PaperPlacement[]; selectedLotId: string | null }
+  | { status: 'ready'; game: DrawingConfiguration; pile: PaperPlacement[]; selectedLotId: string | null; result: DrawingResult | null }
   | { status: 'error'; reason: DrawingFailure };
 
 export function useDrawingSession() {
@@ -139,7 +140,7 @@ export function useDrawingSession() {
       }
 
       const pile = createPaperPile(generated.game.lots.map(lot => lot.id), Math.random);
-      setState({ status: 'ready', game: generated.game, pile, selectedLotId: null });
+      setState({ status: 'ready', game: generated.game, pile, selectedLotId: null, result: null });
     } catch {
       if (attempt.signal.aborted) return;
 
@@ -148,13 +149,25 @@ export function useDrawingSession() {
   }, [close, fail]);
 
   const selectLot = useCallback((id: string) => {
-    setState(current => {
-      if (current.status !== 'ready' || current.selectedLotId !== null) return current;
-      if (!current.game.lots.some(lot => lot.id === id)) return current;
+    if (state.status !== 'ready' || state.selectedLotId !== null) return;
 
-      return { ...current, selectedLotId: id };
+    const game = state.game;
+    // 난수는 React 상태 갱신 함수 밖에서 사용해 재평가로 결과가 바뀌지 않게 한다.
+    const result = assignLots(game, id, Math.random);
+    if (!result) return;
+
+    setState(current => {
+      if (current.status !== 'ready' || current.game !== game || current.selectedLotId !== null) return current;
+
+      return { ...current, selectedLotId: id, result };
     });
-  }, []);
+  }, [state]);
+
+  const printResult = useCallback(() => {
+    if (state.status !== 'ready' || !state.result) return;
+
+    console.info('[제타 제비뽑기] 추첨 결과', state.result);
+  }, [state]);
 
   const openSettings = useCallback(async () => {
     const attempt = request.current;
@@ -190,5 +203,5 @@ export function useDrawingSession() {
     };
   }, [close]);
 
-  return { state, start, close, openSettings, selectLot };
+  return { state, start, close, openSettings, selectLot, printResult };
 }

@@ -28,9 +28,10 @@ type LotDrawingProps = {
   onClose: () => void;
   onOpenSettings: () => void;
   onSelectLot: (id: string) => void;
+  onConfirm: () => void;
 };
 
-export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot }: LotDrawingProps) {
+export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot, onConfirm }: LotDrawingProps) {
   const dialog = useDrawingOverlay(state.status !== 'closed');
 
   if (state.status === 'closed') return null;
@@ -56,7 +57,8 @@ export function LotDrawing({ state, onClose, onOpenSettings, onSelectLot }: LotD
           </div>
         ) : state.status === 'ready' ? (
           <PaperLots description={state.game.description} pile={state.pile} selectedId={state.selectedLotId}
-            selectedContent={state.game.lots.find(lot => lot.id === state.selectedLotId)?.content} onSelect={onSelectLot} />
+            selectedContent={state.game.lots.find(lot => lot.id === state.selectedLotId)?.content} onSelect={onSelectLot}
+            onConfirm={state.result ? onConfirm : undefined} />
         ) : state.status === 'needs-key' ? (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
             <p role="status" className="text-body leading-relaxed text-content-secondary">{keyMessages[state.reason]}</p>

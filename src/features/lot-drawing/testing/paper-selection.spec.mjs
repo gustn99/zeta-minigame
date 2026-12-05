@@ -16,11 +16,15 @@ async function startDrawing(page) {
   return chat;
 }
 
-async function openPapers(page) {
+async function openPapers(page, { alone = false } = {}) {
   await openChat(page);
   const game = structuredClone(drawingConfiguration);
   game.lots = contents.map((content, index) => ({ id: `choice-${index}`, content, isWinner: index === 0 }));
   game.conditions.lotCount = contents.length;
+  if (alone) {
+    game.participants = game.participants.filter(participant => participant.role === 'user');
+    game.conditions.participantNames = game.participants.map(participant => participant.name);
+  }
   await page.context().route(apiUrl, route => route.fulfill({ json: interactionResponse({ found: true, game }) }));
   return startDrawing(page);
 }
@@ -133,4 +137,63 @@ test('종이를 잡은 채 종료한 뒤 다시 실행하면 새로 고를 수 �
   const chosen = await visiblePaper(page, chat);
   await page.mouse.click(chosen.x, chosen.y);
   await expectChosen(chat, chosen.index);
+});
+
+async function confirmResult(page, chat) {
+  const printed = page.waitForEvent('console', {
+    predicate: message => message.type() === 'info' && message.text().startsWith('[제타 제비뽑기] 추첨 결과'),
+  });
+  await chat.getByRole('button', { name: '확인', exact: true }).click();
+  return (await printed).args()[1].jsonValue();
+}
+
+test('확인을 누르면 전원의 결과를 콘솔에 출력하고 다시 눌러도 같은 결과를 출력한다', async ({ page }) => {
+  const results = [];
+  page.on('console', message => {
+    if (message.text().startsWith('[제타 제비뽑기] 추첨 결과')) results.push(message);
+  });
+  const chat = await openPapers(page);
+  const chosen = await visiblePaper(page, chat);
+  await page.mouse.click(chosen.x, chosen.y);
+  await expectChosen(chat, chosen.index);
+  expect(results).toHaveLength(0);
+
+  const result = await confirmResult(page, chat);
+  expect(result.assignments).toHaveLength(2);
+  expect(result.assignments.find(item => item.participant.role === 'user').lot).toMatchObject({
+    id: `choice-${chosen.index}`, content: contents[chosen.index],
+  });
+  expect(result.assignments.map(item => item.participant.id).sort()).toEqual(drawingConfiguration.participants.map(item => item.id).sort());
+  expect(new Set(result.assignments.map(item => item.lot.id)).size).toBe(2);
+  expect(result.promises).toEqual(drawingConfiguration.promises);
+  expect(await confirmResult(page, chat)).toEqual(result);
+  await expectChosen(chat, chosen.index);
+});
+
+test('혼자 뽑아도 확인으로 사용자 결과를 출력한다', async ({ page }) => {
+  const chat = await openPapers(page, { alone: true });
+  const chosen = await visiblePaper(page, chat);
+  await page.mouse.click(chosen.x, chosen.y);
+  await expectChosen(chat, chosen.index);
+
+  const result = await confirmResult(page, chat);
+  expect(result.assignments).toHaveLength(1);
+  expect(result.assignments[0].participant.role).toBe('user');
+  expect(result.assignments[0].lot.content).toBe(contents[chosen.index]);
+});
+
+test('종이를 고르고 종료한 뒤 새로 고르면 이전 결과를 재사용하지 않는다', async ({ page }) => {
+  const chat = await openPapers(page);
+  const first = await visiblePaper(page, chat);
+  await page.mouse.click(first.x, first.y);
+  await expectChosen(chat, first.index);
+  await confirmResult(page, chat);
+  await chat.getByRole('button', { name: '제비뽑기 닫기' }).click();
+
+  await startDrawing(page);
+  const second = await visiblePaper(page, chat, first);
+  await page.mouse.click(second.x, second.y);
+  await expectChosen(chat, second.index);
+  const result = await confirmResult(page, chat);
+  expect(result.assignments.find(item => item.participant.role === 'user').lot.id).toBe(`choice-${second.index}`);
 });
