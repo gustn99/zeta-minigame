@@ -22,7 +22,7 @@ export async function generateConfiguration(conversation: string, signal: AbortS
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' },
       body: JSON.stringify({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.5-flash-lite',
         system_instruction: systemInstruction,
         input: conversation,
         store: false,
